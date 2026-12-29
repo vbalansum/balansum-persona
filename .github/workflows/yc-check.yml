@@ -33,7 +33,7 @@ jobs:
               subject_token_type='urn:ietf:params:oauth:token-type:id_token',
               subject_token=oidc))['access_token']
           print('::add-mask::'+iam,flush=True)
-          f = query('https://serverless-functions.api.cloud.yandex.net/functions/v1/functions/d4esajjucgeinve30jl7',iam)
-          if f['name']!='balansum-persona-api' or f['folderId']!='b1g8nemb42p4sgklokod':
+          f = query('https://serverless-functions.api.cloud.yandex.net/functions/v1/functions/d4eof4jtrcjth4veiumr',iam)
+          if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
               raise SystemExit('Wrong function')
           print('Verified:',f['name'])
