@@ -1,0 +1,61 @@
+name: P8 storage roundtrip
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['.github/workflows/p8-roundtrip.yml']
+permissions:
+  id-token: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Invoke private function without redeployment
+        env:
+          TARGET: d4eof4jtrcjth4veiumr
+        shell: python
+        run: |
+          import os, json, base64, urllib.request as http, urllib.parse as url
+          def query(endpoint, token=None, data=None):
+              req = http.Request(endpoint, data=url.urlencode(data).encode() if data else None)
+              if token:
+                  req.add_header('Authorization', 'Bearer '+token)
+              with http.urlopen(req,timeout=20) as res:
+                  return json.load(res)
+          env = os.environ
+          oidc = query(env['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=https%3A%2F%2Fgithub.com%2Fvbalansum',env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+          sub = json.loads(base64.urlsafe_b64decode(oidc.split('.')[1]+'==='))['sub']
+          print('GitHub subject:',sub,flush=True)
+          if sub != 'repo:vbalansum@361904536/balansum-persona@1516487775:ref:refs/heads/persona8-yandex':
+              raise SystemExit('Unexpected OIDC subject')
+          iam = query('https://auth.yandex.cloud/oauth/token', data=dict(
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              audience='ajero87h3qk5uq8cuqgf',
+              requested_token_type='urn:ietf:params:oauth:token-type:access_token',
+              subject_token_type='urn:ietf:params:oauth:token-type:id_token',
+              subject_token=oidc))['access_token']
+          print('::add-mask::'+iam,flush=True)
+          import re, time
+          target=env['TARGET']
+          assert re.fullmatch('[a-z0-9]{20}',target)
+          root='https://serverless-functions.api.cloud.yandex.net/functions/v1/'
+          f=query(root+'functions/'+target,iam)
+          if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
+              raise SystemExit('Wrong function')
+          def invoke(event):
+              request=http.Request('https://functions.yandexcloud.net/'+target+'?integration=raw', data=json.dumps(event).encode(),headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
+              with http.urlopen(request,timeout=100) as resp:
+                  return json.load(resp)
+          checks=invoke({'action':'test'})
+          if not isinstance(checks,dict) or len(checks)<6 or set(checks.values())!={'OK'}:
+              raise SystemExit('Cloud self-test failed')
+          print('Cloud tests passed:',len(checks))
+          sample=dict(action='validate',phone='+79991234567',contact_method='telegram',contact_details='@example',choices={'route':[0],'comfort':[0]},fields={'episode':{'text':'test'},'response':{'text':'test'}})
+          result=invoke(sample)
+          if result.get('valid') is not True or result.get('saved') is not False or invoke(dict(sample,fields={})).get('valid') is not False:
+              raise SystemExit('Validation failed')
+          print('Synthetic valid and incomplete briefs checked')
+          storage=invoke({'action':'storage_test'})
+          if storage!={'draft':True,'audio':True,'cleaned':True}:
+              raise SystemExit('Probe failed: '+str({k:storage.get(k) for k in ('failure','code','lines')}))
+          print('P8 VERIFIED: draft, audio, cleanup')
