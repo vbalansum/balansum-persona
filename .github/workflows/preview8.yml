@@ -1,0 +1,78 @@
+name: Persona 8 isolated test
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['web/persona8/**', 'tools/preview8.py', 'backend/**', '.github/workflows/preview8.yml']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node web/persona8/test.mjs
+      - run: python -m unittest discover -s backend -p 'test_*.py'
+      - run: zip -j preview.zip tools/preview8.py backend/rules_v2.py backend/questions_v2.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-preview
+          path: preview.zip
+          retention-days: 1
+  deploy:
+    needs: contracts
+    if: vars.PERSONA8_TEST_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-preview
+      - name: Deploy private validation function only
+        env:
+          TARGET: ${{ vars.PERSONA8_TEST_ID }}
+        shell: python
+        run: |
+          import os, json, base64, urllib.request as http, urllib.parse as url
+          def query(endpoint, token=None, data=None):
+              req = http.Request(endpoint, data=url.urlencode(data).encode() if data else None)
+              if token:
+                  req.add_header('Authorization', 'Bearer '+token)
+              with http.urlopen(req,timeout=20) as res:
+                  return json.load(res)
+          env = os.environ
+          oidc = query(env['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=https%3A%2F%2Fgithub.com%2Fvbalansum',env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+          sub = json.loads(base64.urlsafe_b64decode(oidc.split('.')[1]+'==='))['sub']
+          print('GitHub subject:',sub,flush=True)
+          if sub != 'repo:vbalansum@361904536/balansum-persona@1516487775:ref:refs/heads/persona8-yandex':
+              raise SystemExit('Unexpected OIDC subject')
+          iam = query('https://auth.yandex.cloud/oauth/token', data=dict(
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              audience='ajero87h3qk5uq8cuqgf',
+              requested_token_type='urn:ietf:params:oauth:token-type:access_token',
+              subject_token_type='urn:ietf:params:oauth:token-type:id_token',
+              subject_token=oidc))['access_token']
+          print('::add-mask::'+iam,flush=True)
+          import re, time
+          target=env['TARGET']
+          assert re.fullmatch('[a-z0-9]{20}',target)
+          root='https://serverless-functions.api.cloud.yandex.net/functions/v1/'
+          f=query(root+'functions/'+target,iam)
+          if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
+              raise SystemExit('Wrong function')
+          body=dict(functionId=target,runtime='python312',entrypoint='preview8.handler',
+                    resources={'memory':'134217728'},executionTimeout='10s',
+                    content=base64.b64encode(open('preview.zip','rb').read()).decode())
+          req=http.Request(root+'versions',data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
+          with http.urlopen(req,timeout=30) as res:
+              op=json.load(res)
+          for i in range(45):
+              if op.get('done'): break
+              time.sleep(3)
+              op=query('https://operation.api.cloud.yandex.net/operations/'+op['id'],iam)
+          if not op.get('done') or 'error' in op: raise SystemExit('Deployment failed or timed out')
+          print('Created version',op['response']['id'])
