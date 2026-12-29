@@ -1,0 +1,48 @@
+-- Persona 8, YDB row tables. Execute statements separately against the chosen database.
+-- Times: Unix milliseconds. Prices: kopecks. Ciphertext: binary String.
+-- For each non-null owner, attempt, provider and pilot reserve a matching key
+-- in p8_unique_keys inside the same serializable transaction as the order.
+CREATE TABLE IF NOT EXISTS p8_orders (
+    id Utf8 NOT NULL, owner_hash Utf8, status Utf8, price Int64,
+    created Int64, deadline Int64, revision Int64, last_save Utf8,
+    payload String, consent String, voice_at Int64, attempt Utf8,
+    started Int64, provider Utf8, payment_url String, checked Int64,
+    pilot Utf8, paid_at Int64,
+    INDEX p8_by_status GLOBAL ON (status, checked),
+    INDEX p8_paid GLOBAL ON (status, paid_at),
+    PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS p8_unique_keys (
+    kind Utf8 NOT NULL, key_hash Utf8 NOT NULL, oid Utf8,
+    PRIMARY KEY (kind, key_hash)
+);
+CREATE TABLE IF NOT EXISTS p8_identities (
+    oid Utf8 NOT NULL, cipher String, PRIMARY KEY (oid)
+);
+-- Private encrypted objects only. Never store signed URLs.
+CREATE TABLE IF NOT EXISTS p8_clips (
+    oid Utf8 NOT NULL, field_id Utf8 NOT NULL, created Int64,
+    object_key Utf8, cipher_sha256 Utf8, size_bytes Uint64,
+    INDEX p8_clip_age GLOBAL ON (created),
+    PRIMARY KEY (oid, field_id)
+);
+-- Enqueue displaced objects transactionally on replacement, expiry or erasure.
+CREATE TABLE IF NOT EXISTS p8_delete_queue (
+    object_key Utf8 NOT NULL, queued_at Int64, PRIMARY KEY (object_key)
+);
+CREATE TABLE IF NOT EXISTS p8_redeemed (
+    digest Utf8 NOT NULL, expires Int64, PRIMARY KEY (digest)
+);
+CREATE TABLE IF NOT EXISTS p8_sessions (
+    session_hash Utf8 NOT NULL, expires Int64, PRIMARY KEY (session_hash)
+);
+CREATE TABLE IF NOT EXISTS p8_permits (
+    code_hash Utf8 NOT NULL, evidence String, expires Int64, PRIMARY KEY (code_hash)
+);
+CREATE TABLE IF NOT EXISTS p8_audit (
+    event_id Utf8 NOT NULL, created Int64, event_name Utf8, subject_id Utf8,
+    actor Utf8, INDEX p8_audit_time GLOBAL ON (created), PRIMARY KEY (event_id)
+);
+CREATE TABLE IF NOT EXISTS p8_meta (
+    id Utf8 NOT NULL, proof String, PRIMARY KEY (id)
+);
