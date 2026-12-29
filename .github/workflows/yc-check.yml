@@ -37,3 +37,11 @@ jobs:
           if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
               raise SystemExit('Wrong function')
           print('Verified:',f['name'])
+          import urllib.error
+          try:
+              db=query('https://ydb.api.cloud.yandex.net/ydb/v1/databases/etnhjlp1qi95kfs0aljv',iam)
+          except urllib.error.HTTPError as error:
+              if error.code not in (403,404): raise
+              print('YDB metadata unavailable:',error.code)
+          else:
+              print('YDB metadata:',db.get('status'))
