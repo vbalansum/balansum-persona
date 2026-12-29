@@ -1,0 +1,147 @@
+<section class="vb-t7k-root" data-section-name="Полоса доверия" aria-label="Достижения БалансУм" data-vibeblock-unique-section="yes">
+  <style>
+    .vb-t7k-root,
+    .vb-t7k-root * { box-sizing: border-box; }
+    .vb-t7k-root input,
+    .vb-t7k-root textarea,
+    .vb-t7k-root select { font: inherit; }
+
+    .vb-t7k-root {
+      background: #FFFDFA;
+      padding: 44px 24px;
+      font-family: var(--t-text-font);
+      color: #2E2930;
+    }
+
+    .vb-t7k-bar {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vb-t7k-metric {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 0 24px;
+    }
+
+    .vb-t7k-number {
+      font-family: var(--t-headline-font);
+      color: #3B164B;
+      font-size: 56px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      text-align: center;
+      outline: none;
+    }
+
+    .vb-t7k-caption {
+      font-family: var(--t-text-font);
+      color: #2E2930;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1.45;
+      text-align: center;
+      outline: none;
+    }
+
+    .vb-t7k-caption--wide {
+      max-width: 340px;
+    }
+
+    .vb-t7k-number:focus,
+    .vb-t7k-caption:focus {
+      outline: 1px dashed rgba(59, 22, 75, 0.35);
+      outline-offset: 6px;
+      border-radius: 2px;
+    }
+
+    .vb-t7k-divider {
+      flex: 0 0 1px;
+      align-self: center;
+      width: 1px;
+      height: 64px;
+      background: rgba(59, 22, 75, 0.12);
+    }
+
+    @media (max-width: 480px) {
+      .vb-t7k-root {
+        padding: 40px 20px;
+      }
+      .vb-t7k-metric {
+        padding: 0;
+      }
+      .vb-t7k-bar {
+        gap: 10px;
+      }
+      .vb-t7k-number {
+        font-size: 36px;
+      }
+      .vb-t7k-caption {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 359px) {
+      .vb-t7k-bar {
+        flex-direction: column;
+        gap: 28px;
+      }
+      .vb-t7k-divider {
+        display: none;
+      }
+    }
+  </style>
+
+  <div class="vb-t7k-bar">
+    <div class="vb-t7k-metric">
+      <div class="vb-t7k-number" contenteditable="true" spellcheck="false">114</div>
+      <div class="vb-t7k-caption" contenteditable="true" spellcheck="false">довольных клиентов</div>
+    </div>
+    <div class="vb-t7k-divider" aria-hidden="true"></div>
+    <div class="vb-t7k-metric">
+      <div class="vb-t7k-number" contenteditable="true" spellcheck="false">57&nbsp;часов</div>
+      <div class="vb-t7k-caption vb-t7k-caption--wide" contenteditable="true" spellcheck="false">персональных практик уже используются клиентами</div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var root = document.querySelector('.vb-t7k-root');
+      if (!root) return;
+
+      var fields = root.querySelectorAll('.vb-t7k-number, .vb-t7k-caption');
+      fields.forEach(function(el) {
+        el.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+          }
+        });
+        el.addEventListener('paste', function(e) {
+          e.preventDefault();
+          var text = (e.clipboardData || window.clipboardData).getData('text');
+          text = text.replace(/[\r\n]+/g, ' ');
+          document.execCommand('insertText', false, text);
+        });
+      });
+
+      var numbers = root.querySelectorAll('.vb-t7k-number');
+      if (numbers[1]) {
+        numbers[1].addEventListener('blur', function() {
+          var html = numbers[1].innerHTML;
+          var fixed = html.replace(/(\d)\s+(\S)/g, '$1\u00A0$2');
+          if (fixed !== html) {
+            numbers[1].innerHTML = fixed;
+          }
+        });
+      }
+    })();
+  </script>
+</section>

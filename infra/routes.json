@@ -1,0 +1,66 @@
+{
+  "project": 11273013,
+  "folder": "b1g8nemb42p4sgklokod",
+  "gateways": {
+    "public": "https://d5dkg54pnf9ebuvq5gcs.c9rejyzt.apigw.yandexcloud.net",
+    "admin": "https://d5dvtlni4p0qgras1tuf.c9rejyzt.apigw.yandexcloud.net"
+  },
+  "routes": [
+    {
+      "gateway": "public",
+      "path": "/live-brief",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "function_id": "d4eplgg2acpllengjjbd"
+    },
+    {
+      "gateway": "public",
+      "path": "/live-payment",
+      "methods": [
+        "POST",
+        "OPTIONS"
+      ],
+      "function_id": "d4e95ij7u39416a72qp3"
+    },
+    {
+      "gateway": "admin",
+      "path": "/admin",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "function_id": "d4eplgg2acpllengjjbd"
+    },
+    {
+      "gateway": "public",
+      "path": "/brief",
+      "methods": [
+        "GET",
+        "POST",
+        "OPTIONS"
+      ],
+      "function_id": "d4esajjucgeinve30jl7"
+    },
+    {
+      "gateway": "public",
+      "path": "/payment",
+      "methods": [
+        "POST",
+        "OPTIONS"
+      ],
+      "function_id": "d4e31jqhutkcpi8t8v16"
+    },
+    {
+      "gateway": "public",
+      "path": "/contact",
+      "methods": [
+        "POST",
+        "OPTIONS"
+      ],
+      "function_id": "d4e31jqhutkcpi8t8v16"
+    }
+  ],
+  "source": "Project notes and historical OpenAPI. Verify in Cloud before deployment."
+}

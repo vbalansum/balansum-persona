@@ -1,0 +1,75 @@
+<section id="vb-p7c-complete" class="vb-p7c" data-section-name="Статус оплаты" data-vibeblock-unique-section="yes" aria-labelledby="vb-p7c-title">
+<div class="vb-p7c__wrap">
+<img class="vb-p7c__logo" src="https://static.tildacdn.com/tild6463-3338-4463-a439-616465383730/___.png" alt="Балансум">
+<div class="vb-p7c__symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" width="68" height="68"><circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="1.8"/><path data-mark d="M32 17v16l9 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div role="status" aria-live="polite">
+<h1 class="vb-p7c__title" id="vb-p7c-title">Проверяем статус оплаты</h1>
+<p class="vb-p7c__intro" data-intro>Подтверждение поступит после проверки платежа сервером.</p>
+<p class="vb-p7c__amount" data-amount hidden>8 900 ₽</p>
+<p class="vb-p7c__detail" data-detail></p>
+<p class="vb-p7c__test" data-test hidden>Тестовый заказ · реальные деньги не списаны</p>
+</div>
+<div class="vb-p7c__actions"><button class="vb-p7c__button t-btnflex t-btnflex_md" type="button" data-recheck hidden><span class="t-btnflex__text">Проверить ещё раз</span></button>
+<a class="vb-p7c__button t-btnflex t-btnflex_md" data-pay rel="noreferrer noopener" hidden><span class="t-btnflex__text">Продолжить оплату</span></a>
+<a class="vb-p7c__home" href="/">На главную</a></div>
+</div>
+</section>
+<style>
+.vb-p7c,.vb-p7c * {box-sizing:border-box}
+.vb-p7c input,.vb-p7c textarea,.vb-p7c select {font:inherit}
+.vb-p7c {font-family:var(--t-text-font,TildaSans,Arial,sans-serif);background:#FFFDFA;color:#2E2930;text-align:center;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:clamp(48px,9vw,110px) 24px}
+.vb-p7c [hidden]{display:none!important}
+.vb-p7c .vb-p7c__wrap {width:100%;max-width:630px}
+.vb-p7c .vb-p7c__logo {width:146px;height:auto;max-height:72px;object-fit:contain;display:block;margin:0 auto 50px}
+.vb-p7c .vb-p7c__symbol {color:#3B164B;margin:0 auto 24px}
+.vb-p7c .vb-p7c__title {font-family:var(--t-headline-font,TildaSans,Arial,sans-serif);font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.025em;font-weight:500;color:#3B164B;margin:0 0 18px;text-wrap:balance}
+.vb-p7c .vb-p7c__intro {font-size:20px;line-height:1.5;margin:0 auto;max-width:490px;color:#3B164B}
+.vb-p7c .vb-p7c__amount {font-size:34px;font-weight:600;color:#3B164B;margin:20px 0}
+.vb-p7c .vb-p7c__detail {font-size:17px;line-height:1.6;max-width:480px;margin:24px auto 0;text-wrap:pretty}
+.vb-p7c .vb-p7c__test {font-size:14px;color:#6a546d;margin:18px 0 0}
+.vb-p7c .vb-p7c__actions {display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:32px}
+.vb-p7c .vb-p7c__button {border:1px solid #3B164B;border-radius:8px;padding:14px 25px;background:#3B164B;color:#FFFDFA!important;cursor:pointer;font-family:inherit;font-size:16px;text-decoration:none;min-height:48px}
+.vb-p7c .vb-p7c__button:disabled {opacity:.65;cursor:wait}
+.vb-p7c .vb-p7c__home {font-size:15px;color:#3B164B!important;text-decoration:underline;text-underline-offset:4px;padding:10px}
+.vb-p7c .vb-p7c__button:focus-visible,.vb-p7c .vb-p7c__home:focus-visible {outline:2px solid #3B164B;outline-offset:4px}
+@media(max-width:480px){.vb-p7c{padding:40px 20px}.vb-p7c .vb-p7c__logo{margin-bottom:34px}.vb-p7c .vb-p7c__intro{font-size:18px}.vb-p7c .vb-p7c__detail{font-size:16px}.vb-p7c .vb-p7c__button{width:100%}}
+</style>
+<script>
+(function(){
+var root=document.getElementById('vb-p7c-complete');if(!root)return;
+var title=root.querySelector('h1'),intro=root.querySelector('[data-intro]'),detail=root.querySelector('[data-detail]'),amount=root.querySelector('[data-amount]'),test=root.querySelector('[data-test]'),mark=root.querySelector('[data-mark]'),retry=root.querySelector('[data-recheck]'),pay=root.querySelector('[data-pay]');
+var m=/^#receipt=((?:test|live)-brief-[0-9a-f]{32}\.[0-9a-f]{64})$/.exec(location.hash);
+var ticket=m?m[1]:null;var live=!!ticket&&ticket.indexOf('live-brief-')===0;var running=false;var timer=null;var attempts=0;
+var initialHash=location.hash;window.addEventListener('hashchange',function(){if(location.hash!==initialHash)window.location.reload();});
+function state(t,i,d,kind){title.textContent=t;intro.textContent=i;detail.textContent=d||'';amount.hidden=kind!=='paid';test.hidden=live||kind!=='paid';mark.setAttribute('d',kind==='paid'?'M19 32l9 9 18-20':kind==='canceled'?'M23 23l18 18m0-18L23 41':'M32 17v16l9 6');}
+function noLink(){pay.hidden=true;pay.removeAttribute('href');}
+function safeLink(s){try{var u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['yoomoney.ru','yookassa.ru'].indexOf(u.hostname)>=0?u.href:null;}catch(e){return null;}}
+async function check(){
+ if(running||!ticket)return;running=true;retry.disabled=true;clearTimeout(timer);attempts++;
+ var controller=new AbortController();var timeout=setTimeout(function(){controller.abort();},55000);
+ try{
+  var response=await fetch('https://d5dkg54pnf9ebuvq5gcs.c9rejyzt.apigw.yandexcloud.net'+(live?'/live-payment':'/payment'),{method:'POST',headers:{'Content-Type':'application/json','X-Balansum-Receipt':ticket},body:JSON.stringify({action:'v2_return_status'}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+  if(!response.ok)throw new Error('Unavailable');
+  var r=await response.json();if(r.test_only!==(!live)||(r.amount_kopecks!==890000&&!(live&&r.amount_kopecks===10000)))throw new Error('Invalid response');
+  amount.textContent=r.amount_kopecks===10000?'100 ₽':'8 900 ₽';
+  noLink();
+  if(r.status==='succeeded'&&r.paid===true){
+    state('Ваш заказ принят','Оплата успешно получена.','Ваши ответы поступили в обработку. Мы свяжемся с вами в выбранном мессенджере. Благодарим за доверие!','paid');retry.hidden=true;return;
+  }
+  if(r.status==='canceled'&&r.paid===false){
+    state('Оплата не завершена','Платёж отменён.','Ваши ответы не нужно заполнять заново. Свяжитесь с нами для уточнения дальнейших действий.','canceled');retry.hidden=true;return;
+  }
+  if(r.status!=='pending'&&r.status!=='waiting_for_capture')throw new Error('Invalid state');
+  state('Платёж обрабатывается','Пока ожидаем подтверждение оплаты.','Если оплата ещё не завершена, можно продолжить её на странице ЮKassa. Не создавайте новый заказ.','pending');
+  var url=r.status==='pending'?safeLink(r.confirmation_url):null;
+  if(url){pay.href=url;pay.hidden=false;}
+  if(attempts<6){retry.hidden=true;timer=setTimeout(check,5000);}else{retry.hidden=false;}
+ }catch(e){
+  noLink();state('Статус пока не подтверждён','Не удалось получить подтверждение платежа.','Если вы уже оплатили заказ, не повторяйте оплату. Проверьте статус ещё раз.','pending');retry.hidden=false;
+ }finally{clearTimeout(timeout);running=false;retry.disabled=false;}
+}
+retry.addEventListener('click',function(){attempts=0;check();});
+if(!ticket){state('Проверка оплаты недоступна','Откройте страницу по ссылке возврата из ЮKassa.','Без ссылки на конкретный заказ мы не можем подтвердить оплату.','pending');return;}
+check();
+})();
+</script>

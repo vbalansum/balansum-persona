@@ -1,0 +1,1119 @@
+<!-- Блок анкеты Balansum — клиентский бриф для аудиопрактики -->
+<style>
+  /* ============================================================
+     RESET
+     ============================================================ */
+  .bb,
+  .bb * { box-sizing: border-box; }
+  .bb input,
+  .bb textarea,
+  .bb select { font: inherit; }
+
+  /* ============================================================
+     BLOCK — контейнер
+     ============================================================ */
+  .bb {
+    --bb-bg: #FAF7F2;
+    --bb-accent: #3B164B;
+    --bb-accent-light: #5C2A72;
+    --bb-text: #2D1B36;
+    --bb-text-muted: #7A6B82;
+    --bb-card-bg: #FFFFFF;
+    --bb-card-shadow: 0 2px 16px rgba(59, 22, 75, 0.06);
+    --bb-radius: 16px;
+    --bb-gap: 28px;
+    --bb-max-w: 720px;
+
+    font-family: var(--t-text-font, 'Inter', -apple-system, sans-serif);
+    background: var(--bb-bg);
+    color: var(--bb-text);
+    padding: 60px 20px 80px;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* ============================================================
+     HEADER
+     ============================================================ */
+  .bb__inner {
+    max-width: var(--bb-max-w);
+    margin: 0 auto;
+  }
+
+  .bb__header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .bb__header-sub {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .bb__header-sub-line {
+    width: 48px;
+    height: 2px;
+    background: var(--bb-accent);
+    opacity: 0.3;
+    border-radius: 2px;
+  }
+
+  .bb__header-sub-text {
+    font-family: var(--t-headline-font, 'Inter', sans-serif);
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bb-accent);
+    font-weight: 600;
+  }
+
+  .bb__title {
+    font-family: var(--t-headline-font, 'Inter', sans-serif);
+    font-size: clamp(26px, 4.5vw, 38px);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--bb-accent);
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .bb__title strong {
+    font-weight: 500;
+  }
+
+  .bb__subtitle {
+    font-size: clamp(15px, 2.2vw, 17px);
+    line-height: 1.6;
+    color: var(--bb-text-muted);
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  /* ============================================================
+     SECTION CARD
+     ============================================================ */
+  .bb__section {
+    background: var(--bb-card-bg);
+    border-radius: var(--bb-radius);
+    box-shadow: var(--bb-card-shadow);
+    padding: 28px 24px 32px;
+    margin-bottom: var(--bb-gap);
+    transition: box-shadow 0.25s;
+  }
+
+  .bb__section:hover {
+    box-shadow: 0 4px 28px rgba(59, 22, 75, 0.10);
+  }
+
+  .bb__section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(59, 22, 75, 0.07);
+  }
+
+  .bb__section-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    opacity: 0.7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bb__section-icon img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .bb__section-number {
+    font-family: var(--t-headline-font, 'Inter', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--bb-accent);
+    opacity: 0.5;
+    margin-right: 2px;
+  }
+
+  .bb__section-title {
+    font-family: var(--t-headline-font, 'Inter', sans-serif);
+    font-size: clamp(17px, 2.5vw, 20px);
+    font-weight: 500;
+    color: var(--bb-accent);
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  .bb__section-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* ============================================================
+     INPUT GROUP
+     ============================================================ */
+  .bb-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bb-input-group__label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--bb-text);
+    line-height: 1.4;
+  }
+
+  .bb-input-group__label--req::after {
+    content: ' *';
+    color: #C0392B;
+    font-weight: 400;
+  }
+
+  .bb-input-group__hint {
+    font-size: 12px;
+    color: var(--bb-text-muted);
+    line-height: 1.4;
+    margin-top: -2px;
+  }
+
+  .bb-input-group input[type="text"],
+  .bb-input-group input[type="email"],
+  .bb-input-group input[type="tel"],
+  .bb-input-group textarea {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 15px;
+    border: 1.5px solid #E8E2DA;
+    border-radius: 10px;
+    background: #FCFAF7;
+    color: var(--bb-text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: var(--t-text-font, 'Inter', sans-serif);
+  }
+
+  .bb-input-group input[type="text"]:focus,
+  .bb-input-group input[type="email"]:focus,
+  .bb-input-group input[type="tel"]:focus,
+  .bb-input-group textarea:focus {
+    border-color: var(--bb-accent);
+    box-shadow: 0 0 0 3px rgba(59, 22, 75, 0.08);
+    background: #FFFFFF;
+  }
+
+  .bb-input-group input::placeholder,
+  .bb-input-group textarea::placeholder {
+    color: #B5AABD;
+  }
+
+  .bb-input-group textarea {
+    resize: vertical;
+    min-height: 72px;
+    line-height: 1.5;
+  }
+
+  /* error message inside group */
+  .bb-input-group .t-input-error {
+    font-size: 12px;
+    color: #C0392B;
+    line-height: 1.3;
+    min-height: 0;
+    padding: 2px 0 0;
+    display: none;
+  }
+
+  .bb-input-group .t-input-error:not(:empty) {
+    display: block;
+  }
+
+  /* ============================================================
+     RADIO & CHECKBOX — custom styled
+     ============================================================ */
+  .bb__options-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bb__options-row--vertical {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bb-radio,
+  .bb-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--bb-text);
+    user-select: none;
+    position: relative;
+  }
+
+  .bb-radio input,
+  .bb-check input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .bb-radio__mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #D5CDD9;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .bb-radio__mark::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--bb-accent);
+    transform: scale(0);
+    transition: transform 0.2s;
+  }
+
+  .bb-radio input:checked + .bb-radio__mark {
+    border-color: var(--bb-accent);
+  }
+
+  .bb-radio input:checked + .bb-radio__mark::after {
+    transform: scale(1);
+  }
+
+  .bb-radio input:focus-visible + .bb-radio__mark {
+    box-shadow: 0 0 0 3px rgba(59, 22, 75, 0.12);
+  }
+
+  /* checkbox */
+  .bb-check__mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #D5CDD9;
+    border-radius: 4px;
+    flex-shrink: 0;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .bb-check__mark::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: solid var(--bb-accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) scale(0);
+    transition: transform 0.15s;
+    margin-top: -1px;
+  }
+
+  .bb-check input:checked + .bb-check__mark {
+    border-color: var(--bb-accent);
+    background: rgba(59, 22, 75, 0.04);
+  }
+
+  .bb-check input:checked + .bb-check__mark::after {
+    transform: rotate(45deg) scale(1);
+  }
+
+  .bb-check input:focus-visible + .bb-check__mark {
+    box-shadow: 0 0 0 3px rgba(59, 22, 75, 0.12);
+  }
+
+  /* "chip" style for multi-select */
+  .bb-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1.5px solid #E8E2DA;
+    border-radius: 24px;
+    font-size: 13px;
+    color: var(--bb-text);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.2s, background 0.2s;
+    background: #FCFAF7;
+    position: relative;
+  }
+
+  .bb-chip input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .bb-chip:has(input:checked) {
+    border-color: var(--bb-accent);
+    background: rgba(59, 22, 75, 0.06);
+  }
+
+  .bb-chip:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px rgba(59, 22, 75, 0.12);
+  }
+
+  /* ============================================================
+     FORM ERROR BOX (global)
+     ============================================================ */
+  .bb-form .js-errorbox-all {
+    background: #FFF0EE;
+    border: 1px solid #F5C6BB;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  .bb-form .js-errorbox-all .js-rule-error-all {
+    font-size: 14px;
+    color: #B83A2A;
+    line-height: 1.5;
+  }
+
+  /* ============================================================
+     SUBMIT
+     ============================================================ */
+  .bb__submit-wrap {
+    text-align: center;
+    margin-top: 12px;
+  }
+
+  .bb__submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 48px;
+    border: none;
+    border-radius: 60px;
+    background: var(--bb-accent);
+    color: #FFFFFF;
+    font-family: var(--t-headline-font, 'Inter', sans-serif);
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background 0.25s, transform 0.15s, box-shadow 0.25s;
+    box-shadow: 0 4px 20px rgba(59, 22, 75, 0.18);
+    min-width: 200px;
+  }
+
+  .bb__submit-btn:hover {
+    background: var(--bb-accent-light);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 28px rgba(59, 22, 75, 0.24);
+  }
+
+  .bb__submit-btn:active {
+    transform: translateY(0);
+  }
+
+  .bb__submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .bb__submit-btn .bb__spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    animation: bb-spin 0.7s linear infinite;
+  }
+
+  .bb__submit-btn.is-loading .bb__spinner {
+    display: block;
+  }
+
+  .bb__submit-btn.is-loading .bb__btn-text {
+    opacity: 0.7;
+  }
+
+  @keyframes bb-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .bb__disclaimer {
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--bb-text-muted);
+    line-height: 1.5;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ============================================================
+     SUCCESS BOX
+     ============================================================ */
+  .bb-form .js-successbox {
+    display: none;
+    background: #EEF7EE;
+    border: 1px solid #B8D8B8;
+    border-radius: 16px;
+    padding: 40px 24px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .bb-form .js-successbox__icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+
+  .bb-form .js-successbox__title {
+    font-family: var(--t-headline-font, 'Inter', sans-serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--bb-accent);
+    margin: 0 0 8px;
+  }
+
+  .bb-form .js-successbox__text {
+    font-size: 15px;
+    color: var(--bb-text-muted);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 640px) {
+    .bb {
+      padding: 32px 14px 60px;
+    }
+
+    .bb__header {
+      margin-bottom: 32px;
+    }
+
+    .bb__section {
+      padding: 20px 16px 24px;
+      margin-bottom: 20px;
+    }
+
+    .bb__section-header {
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+    }
+
+    .bb__section-icon {
+      width: 26px;
+      height: 26px;
+    }
+
+    .bb__section-body {
+      gap: 14px;
+    }
+
+    .bb-input-group input[type="text"],
+    .bb-input-group input[type="email"],
+    .bb-input-group input[type="tel"],
+    .bb-input-group textarea {
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+
+    .bb__submit-btn {
+      padding: 14px 36px;
+      font-size: 15px;
+      min-width: 180px;
+      width: 100%;
+    }
+
+    .bb__disclaimer {
+      font-size: 12px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .bb {
+      padding: 24px 10px 48px;
+    }
+
+    .bb__section {
+      padding: 16px 12px 20px;
+      border-radius: 12px;
+    }
+
+    .bb__section-title {
+      font-size: 16px;
+    }
+
+    .bb-chip {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .bb {
+      padding: 80px 32px 100px;
+    }
+  }
+</style>
+
+<!-- ============================================================
+     BLOCK MARKUP
+     ============================================================ -->
+<div class="bb" id="balansum-brief">
+  <div class="bb__inner">
+
+    <!-- HEADER -->
+    <div class="bb__header">
+      <div class="bb__header-sub">
+        <span class="bb__header-sub-line"></span>
+        <span class="bb__header-sub-text">Balansum</span>
+        <span class="bb__header-sub-line"></span>
+      </div>
+      <h1 class="bb__title">Короткий бриф перед созданием <strong>вашей аудиопрактики</strong></h1>
+      <p class="bb__subtitle">
+        Ответы помогут точнее подобрать голос, темп, музыку, образы и атмосферу будущей практики. Заполнение займёт 5–7 минут.
+      </p>
+    </div>
+
+    <!-- FORM — режим F.1 + F.2: отправка в приёмник Tilda + валидация -->
+    <form
+      id="bb-form"
+      name="bb-form"
+      class="bb-form t-form js-form-proccess"
+      action=""
+      method="POST"
+      data-vibeblock-form="true"
+      data-formactiontype="2"
+      data-inputbox=".bb-input-group"
+      data-error-popup="y"
+      novalidate=""
+    >
+
+      <!-- Приёмник GSHEET2: BRIEF — данные уходят в Google Sheets -->
+      <input type="hidden" name="formservices[]" value="REDACTED_ID" class="js-formaction-services" />
+
+      <!-- ==========================================================
+           SECTION 1 — КОНТАКТ
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/trainer_persona.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">01</span> Контакт</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label bb-input-group__label--req" for="bb-name">Ваше имя</label>
+            <input type="text" id="bb-name" name="Имя" class="js-tilda-rule" data-tilda-req="1" placeholder="Как к вам обращаться?" autocomplete="name">
+            <div class="t-input-error"></div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label bb-input-group__label--req" for="bb-contact">Телефон / Telegram</label>
+            <input type="text" id="bb-contact" name="Контакт" class="js-tilda-rule" data-tilda-req="1" placeholder="+7 999 123 45 67 или @username">
+            <div class="t-input-error"></div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-email">Email</label>
+            <input type="email" id="bb-email" name="Email" class="js-tilda-rule" data-tilda-rule="email" placeholder="mail@example.com" autocomplete="email">
+            <div class="t-input-error"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 2 — ФОРМАТ
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/marker_location_place_where.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">02</span> Формат</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label bb-input-group__label--req" for="bb-goal">Цель практики</label>
+            <span class="bb-input-group__hint">Опишите, какой результат вы хотели бы получить</span>
+            <textarea id="bb-goal" name="Цель практики" class="js-tilda-rule" data-tilda-req="1" rows="3" placeholder="Например: успокоиться перед сном, настроиться на рабочий день, снять напряжение…"></textarea>
+            <div class="t-input-error"></div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Когда планируете слушать?</label>
+            <div class="bb__options-row">
+              <label class="bb-radio">
+                <input type="radio" name="Когда слушать" value="Утром" class="js-tilda-rule">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Утром</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Когда слушать" value="Днём">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Днём</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Когда слушать" value="Вечером">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Вечером</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Когда слушать" value="Перед сном">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Перед сном</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Когда слушать" value="Другое">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Другое</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Где планируете слушать?</label>
+            <div class="bb__options-row">
+              <label class="bb-radio">
+                <input type="radio" name="Где слушать" value="Дома" class="js-tilda-rule">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Дома</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Где слушать" value="В транспорте">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">В транспорте</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Где слушать" value="На прогулке">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">На прогулке</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Где слушать" value="В наушниках в тишине">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">В наушниках в тишине</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Где слушать" value="Другое">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Другое</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Желаемая длительность</label>
+            <div class="bb__options-row">
+              <label class="bb-chip">
+                <input type="radio" name="Длительность" value="5–10 минут" class="js-tilda-rule">
+                5–10 мин
+              </label>
+              <label class="bb-chip">
+                <input type="radio" name="Длительность" value="10–15 минут">
+                10–15 мин
+              </label>
+              <label class="bb-chip">
+                <input type="radio" name="Длительность" value="15–20 минут">
+                15–20 мин
+              </label>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 3 — ГОЛОС
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/phone_contact_call_ring.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">03</span> Голос</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Предпочитаемый голос</label>
+            <div class="bb__options-row">
+              <label class="bb-radio">
+                <input type="radio" name="Голос пол" value="Мужской" class="js-tilda-rule">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Мужской</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Голос пол" value="Женский">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Женский</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Голос пол" value="Не важно">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Не важно</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Какая подача ближе?</label>
+            <div class="bb-chip-group">
+              <label class="bb-chip">
+                <input type="checkbox" name="Подача[]" value="Мягкая, обволакивающая" class="js-tilda-rule">
+                Мягкая, обволакивающая
+              </label>
+              <label class="bb-chip">
+                <input type="checkbox" name="Подача[]" value="Спокойная, ровная">
+                Спокойная, ровная
+              </label>
+              <label class="bb-chip">
+                <input type="checkbox" name="Подача[]" value="Уверенная, чёткая">
+                Уверенная, чёткая
+              </label>
+              <label class="bb-chip">
+                <input type="checkbox" name="Подача[]" value="Вдохновляющая">
+                Вдохновляющая
+              </label>
+              <label class="bb-chip">
+                <input type="checkbox" name="Подача[]" value="Другое">
+                Другое
+              </label>
+            </div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Темп речи</label>
+            <div class="bb__options-row">
+              <label class="bb-radio">
+                <input type="radio" name="Темп" value="Медленный" class="js-tilda-rule">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Медленный</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Темп" value="Средний">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Средний</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Темп" value="Быстрый">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Быстрый</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Темп" value="Не важно">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Не важно</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Количество пауз</label>
+            <div class="bb__options-row">
+              <label class="bb-radio">
+                <input type="radio" name="Паузы" value="Много пауз, время на размышление" class="js-tilda-rule">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Много пауз, время на размышление</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Паузы" value="Умеренно">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Умеренно</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Паузы" value="Мало пауз, непрерывный поток">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Мало пауз, непрерывный поток</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Паузы" value="Не важно">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Не важно</span>
+              </label>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 4 — МУЗЫКА
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/ohm_sign_symbol_mantra.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">04</span> Музыка</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label">Нужно ли музыкальное сопровождение?</label>
+            <div class="bb__options-row">
+              <label class="bb-radio">
+                <input type="radio" name="Музыка нужна" value="Да" class="js-tilda-rule">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Да</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Музыка нужна" value="Нет">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Нет, только голос</span>
+              </label>
+              <label class="bb-radio">
+                <input type="radio" name="Музыка нужна" value="Возможно">
+                <span class="bb-radio__mark"></span>
+                <span class="bb-radio__text">Возможно</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-music-like">Какой музыкальный фон нравится?</label>
+            <span class="bb-input-group__hint">Опишите звучание, инструменты, настроение</span>
+            <textarea id="bb-music-like" name="Музыка какой фон нравится" rows="2" placeholder="Например: природа, фортепиано, эмбиент, тибетские чаши…"></textarea>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-music-avoid">Какие звуки НЕ использовать?</label>
+            <textarea id="bb-music-avoid" name="Музыка что не использовать" rows="2" placeholder="Например: резкие звуки, дождливый фон, высокие частоты…"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 5 — ОБРАЗЫ
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/video_camera.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">05</span> Образы</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-images-like">Приятные образы</label>
+            <span class="bb-input-group__hint">Какие места, цвета, ощущения вызывают у вас спокойствие и радость?</span>
+            <textarea id="bb-images-like" name="Образы приятные" rows="3" placeholder="Например: лес, морской берег, тёплый свет, уютная комната…"></textarea>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-images-avoid">Нежелательные образы</label>
+            <span class="bb-input-group__hint">Визуализации, которые вам не подходят</span>
+            <textarea id="bb-images-avoid" name="Образы нежелательные" rows="2" placeholder="Например: толпа, темнота, высота…"></textarea>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-atmosphere">Нужная атмосфера</label>
+            <span class="bb-input-group__hint">Опишите ощущение, в которое вы хотите погрузиться</span>
+            <textarea id="bb-atmosphere" name="Образы атмосфера" rows="2" placeholder="Например: лёгкость, защищённость, тепло, простор…"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 6 — ПРИМЕРЫ
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/wi-fi_wifi_network_internet.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">06</span> Примеры</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-example-link">Ссылка на практику или голос (по желанию)</label>
+            <input type="text" id="bb-example-link" name="Примеры ссылка" placeholder="YouTube, SoundCloud или другой ресурс">
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-example-like">Что нравится в других практиках?</label>
+            <textarea id="bb-example-like" name="Примеры что нравится" rows="2" placeholder="Тембр голоса, структура, интонации…"></textarea>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-example-dislike">Что НЕ нравится?</label>
+            <textarea id="bb-example-dislike" name="Примеры что не нравится" rows="2" placeholder="Навязчивые аффирмации, слишком быстрый темп…"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 7 — ОГРАНИЧЕНИЯ
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/safe_safekeeping_key.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">07</span> Ограничения</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-words-like">Какие слова вам приятны?</label>
+            <span class="bb-input-group__hint">Слова, которые откликаются, согревают и создают доверие</span>
+            <textarea id="bb-words-like" name="Ограничения приятные слова" rows="2" placeholder="Например: покой, забота, свет, нежность…"></textarea>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-words-avoid">Каких слов хотелось бы избежать?</label>
+            <textarea id="bb-words-avoid" name="Ограничения нежелательные слова" rows="2" placeholder="Слова, которые вызывают напряжение или дискомфорт…"></textarea>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-topics-avoid">Темы, которых не стоит касаться</label>
+            <textarea id="bb-topics-avoid" name="Ограничения темы" rows="2" placeholder="Например: прошлое, потери, тело, страх…"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           SECTION 8 — ФИНАЛ
+           ========================================================== -->
+      <div class="bb__section">
+        <div class="bb__section-header">
+          <div class="bb__section-icon">
+            <img src="https://static.tildacdn.com/lib/icons/tilda/around_the_clock_time_hours_day_and_night_clockwise.svg" alt="" width="28" height="28" loading="lazy">
+          </div>
+          <h2 class="bb__section-title"><span class="bb__section-number">08</span> Финал</h2>
+        </div>
+        <div class="bb__section-body">
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label bb-input-group__label--req">Какое завершение практики предпочитаете?</label>
+            <div class="bb__options-row">
+              <label class="bb-chip">
+                <input type="radio" name="Завершение" value="Сон" class="js-tilda-rule" data-tilda-req="1">
+                Переход в сон
+              </label>
+              <label class="bb-chip">
+                <input type="radio" name="Завершение" value="Бодрое возвращение">
+                Бодрое возвращение
+              </label>
+              <label class="bb-chip">
+                <input type="radio" name="Завершение" value="Спокойное расслабление">
+                Спокойное расслабление
+              </label>
+            </div>
+            <div class="t-input-error"></div>
+          </div>
+
+          <div class="bb-input-group">
+            <label class="bb-input-group__label" for="bb-anchor">Фраза-якорь (по желанию)</label>
+            <span class="bb-input-group__hint">Короткая фраза, которую вы хотели бы услышать в конце практики</span>
+            <input type="text" id="bb-anchor" name="Фраза якорь" placeholder="Например: «Ты в безопасности», «Всё хорошо», «Я здесь»">
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           ERROR BOX (global)
+           ========================================================== -->
+      <div class="js-errorbox-all" style="display:none">
+        <div class="js-rule-error-all"></div>
+      </div>
+
+      <!-- ==========================================================
+           SUCCESS BOX
+           ========================================================== -->
+      <div class="js-successbox" style="display:none">
+        <div class="js-successbox__icon">✨</div>
+        <h3 class="js-successbox__title">Бриф отправлен!</h3>
+        <p class="js-successbox__text">
+          Спасибо! Мы внимательно изучим ваши ответы и подготовим персональную аудиопрактику.<br>
+          Ожидайте ответ в ближайшее время.
+        </p>
+      </div>
+
+      <!-- ==========================================================
+           SUBMIT
+           ========================================================== -->
+      <div class="bb__submit-wrap">
+        <button type="submit" class="bb__submit-btn t-submit" id="bb-submit">
+          <span class="bb__spinner"></span>
+          <span class="bb__btn-text">Отправить бриф</span>
+        </button>
+        <p class="bb__disclaimer">
+          Мы используем ответы только для подготовки вашей персональной аудиопрактики.
+        </p>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+  (function() {
+    'use strict';
+
+    var form = document.getElementById('bb-form');
+    var submitBtn = document.getElementById('bb-submit');
+
+    if (!form || !submitBtn) return;
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      // Передаём управление библиотеке tilda-forms
+      window.t_forms__initBtnClick({
+        target: submitBtn,
+        srcElement: submitBtn,
+        preventDefault: function() {}
+      });
+    });
+
+  })();
+</script>

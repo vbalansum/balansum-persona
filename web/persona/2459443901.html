@@ -1,0 +1,422 @@
+<style>
+  /* ===== Block reset ===== */
+  .hp-science,
+  .hp-science * { box-sizing: border-box; }
+  .hp-science input,
+  .hp-science textarea,
+  .hp-science select { font: inherit; }
+
+  /* ===== Block variables ===== */
+  .hp-science {
+    --c-primary: #3B164B;
+    --c-text: #2E2930;
+    --c-text-muted: #6B5F72;
+    --c-border: rgba(59, 22, 75, 0.10);
+    --c-bg-section: #F4EFF7;
+    --c-bg-card: #FFFFFF;
+    --radius: 16px;
+
+    background: var(--c-bg-section);
+    font-family: var(--t-text-font);
+    padding: 80px 0;
+  }
+
+  /* ===== Container ===== */
+  .hp-science__container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ===== Header ===== */
+  .hp-science__header {
+    max-width: 820px;
+    margin: 0 auto 56px;
+    text-align: center;
+  }
+
+  .hp-science__title {
+    font-family: var(--t-headline-font);
+    font-size: 34px;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--c-primary);
+    margin: 0 0 20px;
+    letter-spacing: -0.01em;
+  }
+
+  .hp-science__subtitle {
+    font-family: var(--t-text-font);
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--c-text);
+    margin: 0;
+    opacity: 0.85;
+  }
+
+  /* ===== Grid ===== */
+  .hp-science__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* ===== Card ===== */
+  .hp-science__card {
+    background: var(--c-bg-card);
+    border-radius: var(--radius);
+    border: 1px solid var(--c-border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 0.25s ease;
+  }
+
+  .hp-science__card:hover {
+    border-color: rgba(59, 22, 75, 0.22);
+  }
+
+  /* --- Image --- */
+  .hp-science__card-image-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #F0EBF2;
+  }
+
+  .hp-science__card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+
+  .hp-science__card:hover .hp-science__card-image {
+    transform: scale(1.03);
+  }
+
+  /* --- Content --- */
+  .hp-science__card-body {
+    padding: 28px 28px 26px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  /* --- Title --- */
+  .hp-science__card-title {
+    font-family: var(--t-headline-font);
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--c-primary);
+    margin: 0 0 12px;
+  }
+
+  /* --- Text --- */
+  .hp-science__card-text {
+    font-family: var(--t-text-font);
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--c-text);
+    margin: 0 0 16px;
+    flex: 1;
+  }
+
+  /* --- Conclusion --- */
+  .hp-science__card-conclusion {
+    font-family: var(--t-text-font);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--c-text-muted);
+    margin: 0 0 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(59, 22, 75, 0.06);
+    font-style: italic;
+  }
+
+  /* --- Link --- */
+  .hp-science__card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--t-text-font);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--c-primary);
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+    align-self: flex-start;
+    margin-top: auto;
+  }
+
+  .hp-science__card-link:hover {
+    opacity: 0.7;
+  }
+
+  .hp-science__card-link .hp-science__arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  .hp-science__card-link:hover .hp-science__arrow {
+    transform: translateX(3px);
+  }
+
+  /* ===== Disclaimer ===== */
+  .hp-science__disclaimer {
+    max-width: 740px;
+    margin: 52px auto 0;
+    text-align: center;
+    font-family: var(--t-text-font);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--c-text-muted);
+    opacity: 0.7;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 960px) {
+    .hp-science__grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px;
+    }
+
+    .hp-science__title {
+      font-size: 30px;
+    }
+
+    .hp-science__subtitle {
+      font-size: 16px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hp-science {
+      padding: 56px 0;
+    }
+
+    .hp-science__header {
+      margin-bottom: 40px;
+    }
+
+    .hp-science__title {
+      font-size: 26px;
+    }
+
+    .hp-science__subtitle {
+      font-size: 15px;
+    }
+
+    .hp-science__grid {
+      gap: 20px;
+    }
+
+    .hp-science__card-body {
+      padding: 22px 20px 22px;
+    }
+
+    .hp-science__card-title {
+      font-size: 17px;
+    }
+
+    .hp-science__card-text {
+      font-size: 14px;
+    }
+
+    .hp-science__card-conclusion {
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .hp-science {
+      padding: 44px 0;
+    }
+
+    .hp-science__grid {
+      grid-template-columns: repeat(1, 1fr);
+      gap: 18px;
+    }
+
+    .hp-science__header {
+      margin-bottom: 32px;
+    }
+
+    .hp-science__title {
+      font-size: 22px;
+      margin-bottom: 14px;
+    }
+
+    .hp-science__subtitle {
+      font-size: 14px;
+    }
+
+    .hp-science__card-body {
+      padding: 20px 18px 20px;
+    }
+
+    .hp-science__card-image-wrap {
+      aspect-ratio: 16 / 9;
+    }
+
+    .hp-science__card-title {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .hp-science__card-text {
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .hp-science__card-conclusion {
+      font-size: 14px;
+      padding-top: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hp-science__card-link {
+      font-size: 13px;
+    }
+
+    .hp-science__disclaimer {
+      font-size: 12px;
+      margin-top: 36px;
+    }
+  }
+</style>
+
+<section class="hp-science">
+  <div class="hp-science__container">
+
+    <!-- Header -->
+    <div class="hp-science__header">
+      <h2 class="hp-science__title">Наука о гипнотических техниках</h2>
+      <p class="hp-science__subtitle">
+        Современные исследования показывают, что гипноз может помогать в работе с различными психологическими и физиологическими состояниями. Ниже представлены направления, в которых опубликованы рецензируемые научные исследования.
+      </p>
+    </div>
+
+    <!-- Grid -->
+    <div class="hp-science__grid">
+
+      <!-- Card 1: Формирование привычек -->
+      <article class="hp-science__card">
+        <div class="hp-science__card-image-wrap">
+          <img class="hp-science__card-image" src="https://static.tildacdn.com/tild3931-3631-4739-a339-303639383864/photo-1783508913236-.jpg" alt="Формирование привычек" loading="lazy">
+        </div>
+        <div class="hp-science__card-body">
+          <h3 class="hp-science__card-title">Формирование привычек</h3>
+          <p class="hp-science__card-text">Гипнотические практики — дополнительный инструмент в изменения поведения и формирования устойчивых привычек.</p>
+          <p class="hp-science__card-conclusion">
+            Наилучшие результаты достигаются, когда гипноз становится частью осознанной работы над изменением поведения.
+          </p>
+          <a href="https://www.reveri.com/hypnosis-quit-smoking" target="_blank" rel="noopener noreferrer" class="hp-science__card-link">
+            <span class="hp-science__arrow">→</span> Подробнее об исследованиях
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 2: Управление стрессом -->
+      <article class="hp-science__card">
+        <div class="hp-science__card-image-wrap">
+          <img class="hp-science__card-image" src="https://static.tildacdn.com/tild3739-6634-4234-b036-333333373761/photo-1764272620010-.jpg" alt="Управление стрессом" loading="lazy">
+        </div>
+        <div class="hp-science__card-body">
+          <h3 class="hp-science__card-title">Управление стрессом</h3>
+          <p class="hp-science__card-text">Гипнотические техники способны снижать субъективный уровень стресса и эмоционального напряжения. Особенно заметный эффект может проявляться при регулярной практике.</p>
+          <p class="hp-science__card-conclusion">
+            Гипноз может быть полезным инструментом развития навыков саморегуляции и восстановления внутреннего равновесия.
+          </p>
+          <a href="https://static1.squarespace.com/static/6256f47ecae29d7f421406f8/t/653ab1307767cd702ad9f3c5/1698345265152/Hypnosis+the+best+treatment+you%27ve+never+prescribed+2020.pdf" target="_blank" rel="noopener noreferrer" class="hp-science__card-link">
+            <span class="hp-science__arrow">→</span> Подробнее об исследованиях
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 3: Улучшение сна -->
+      <article class="hp-science__card">
+        <div class="hp-science__card-image-wrap">
+          <img class="hp-science__card-image" src="https://static.tildacdn.com/tild3462-6233-4631-b836-663330366134/photo-1552858725-275.jpg" alt="Улучшение сна" loading="lazy">
+        </div>
+        <div class="hp-science__card-body">
+          <h3 class="hp-science__card-title">Улучшение сна</h3>
+          <p class="hp-science__card-text">Ряд исследований и клинических наблюдений показывают, что гипнотические техники могут помогать быстрее расслабляться перед сном и поддерживать качество ночного отдыха.</p>
+          <p class="hp-science__card-conclusion">
+            Гипноз может стать частью вечерней практики расслабления и подготовки ко сну.
+          </p>
+          <a href="https://www.reveri.com/hypnosis-good-sleep-insomnia" target="_blank" rel="noopener noreferrer" class="hp-science__card-link">
+            <span class="hp-science__arrow">→</span> Подробнее об исследованиях
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 4: Работа с болью -->
+      <article class="hp-science__card">
+        <div class="hp-science__card-image-wrap">
+          <img class="hp-science__card-image" src="https://static.tildacdn.com/tild6133-3065-4630-a635-346563356431/photo-1767972463825-.jpg" alt="Работа с болью" loading="lazy">
+        </div>
+        <div class="hp-science__card-body">
+          <h3 class="hp-science__card-title">Работа с болью</h3>
+          <p class="hp-science__card-text">Гипнотические практики могут уменьшать субъективное восприятие боли и применяться как дополнительный метод поддержки в медицинской практике.</p>
+          <p class="hp-science__card-conclusion">
+            Гипноз влияет прежде всего на восприятие боли, помогая человеку иначе справляться с неприятными ощущениями.
+          </p>
+          <a href="https://www.reveri.com/hypnosis-pain-management" target="_blank" rel="noopener noreferrer" class="hp-science__card-link">
+            <span class="hp-science__arrow">→</span> Подробнее об исследованиях
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 5: Эмоциональная регуляция -->
+      <article class="hp-science__card">
+        <div class="hp-science__card-image-wrap">
+          <img class="hp-science__card-image" src="https://static.tildacdn.com/tild6165-6537-4365-b939-663430353866/photo-1536623975707-.jpg" alt="Эмоциональная регуляция" loading="lazy">
+        </div>
+        <div class="hp-science__card-body">
+          <h3 class="hp-science__card-title">Эмоциональная регуляция</h3>
+          <p class="hp-science__card-text">Гипнотические техники могут влиять на внимание, эмоциональные реакции и субъективное восприятие сложных жизненных ситуаций.</p>
+          <p class="hp-science__card-conclusion">
+            Практика может помогать развивать более спокойные и осознанные способы реагирования на привычные триггеры.
+          </p>
+          <a href="https://www.reveri.com/hypnosis-stress-anxiety" target="_blank" rel="noopener noreferrer" class="hp-science__card-link">
+            <span class="hp-science__arrow">→</span> Подробнее об исследованиях
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 6: Работа с зависимостями -->
+      <article class="hp-science__card">
+        <div class="hp-science__card-image-wrap">
+          <img class="hp-science__card-image" src="https://static.tildacdn.com/tild6134-3731-4938-b165-303863653739/photo-1586974175094-.jpg" alt="Работа с зависимостями" loading="lazy">
+        </div>
+        <div class="hp-science__card-body">
+          <h3 class="hp-science__card-title">Работа с зависимостями</h3>
+          <p class="hp-science__card-text">
+            Исследования изучают применение гипноза как дополнительного инструмента в программах работы с зависимостями. Наиболее корректно рассматривать его в составе комплексного подхода.
+          </p>
+          <p class="hp-science__card-conclusion">
+            Гипноз может поддерживать мотивацию к изменениям, но не заменяет специализированную помощь.
+          </p>
+          <a href="https://www.reveri.com/hypnosis-for-addiction" target="_blank" rel="noopener noreferrer" class="hp-science__card-link">
+            <span class="hp-science__arrow">→</span> Подробнее об исследованиях
+          </a>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Disclaimer -->
+    <p class="hp-science__disclaimer">
+      Этот блок носит информационный характер. Персональная аудиопрактика не является медицинской услугой, не заменяет диагностику, лечение, психотерапию или консультацию профильного специалиста.
+    </p>
+
+  </div>
+</section>
