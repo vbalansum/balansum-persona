@@ -63,10 +63,27 @@ class Storage:
             raise ValueError('Audio mismatch')
         return data
 
+def key_boxes(token):
+    import json, re
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    req=urllib.request.Request(
+        'https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/e6qf8gh6vfq086tdr17j/payload',
+        headers={'Authorization':'Bearer '+token})
+    with urllib.request.urlopen(req,timeout=8) as response:
+        entries=json.load(response)['entries']
+    values={e['key']:e.get('textValue','') for e in entries}
+    keys=[values.get(k,'') for k in ('DATA_KEY','CONTACT_KEY')]
+    if not all(re.fullmatch('[0-9a-fA-F]{64}',k) for k in keys) or keys[0].lower()==keys[1].lower():
+        raise ValueError('Invalid encryption configuration')
+    return tuple(AESGCM(bytes.fromhex(k)) for k in keys)
+
 def probe(token,audio=True):
     import io, wave, os
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    box=AESGCM(AESGCM.generate_key(bit_length=256))
+    box,contact=key_boxes(token)
+    iv=os.urandom(12)
+    sample=contact.encrypt(iv,b'synthetic',b'p8-contact-test')
+    if contact.decrypt(iv,sample,b'p8-contact-test')!=b'synthetic':
+        raise ValueError('Contact mismatch')
     oid='probe-'+uuid.uuid4().hex
     def seal(label,data):
         nonce=os.urandom(12)
