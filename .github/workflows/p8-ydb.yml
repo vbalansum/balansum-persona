@@ -1,0 +1,66 @@
+name: Persona 8 YDB
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['.github/workflows/p8-ydb.yml']
+permissions:
+  id-token: write
+  contents: read
+concurrency: p8-schema
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: cloud/persona8
+      - name: Apply only the reviewed p8 tables
+        shell: python
+        run: |
+          import os, json, base64, urllib.request as http, urllib.parse as url
+          def query(endpoint, token=None, data=None):
+              req = http.Request(endpoint, data=url.urlencode(data).encode() if data else None)
+              if token:
+                  req.add_header('Authorization', 'Bearer '+token)
+              with http.urlopen(req,timeout=20) as res:
+                  return json.load(res)
+          env = os.environ
+          oidc = query(env['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=https%3A%2F%2Fgithub.com%2Fvbalansum',env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+          sub = json.loads(base64.urlsafe_b64decode(oidc.split('.')[1]+'==='))['sub']
+          print('GitHub subject:',sub,flush=True)
+          if sub != 'repo:vbalansum@361904536/balansum-persona@1516487775:ref:refs/heads/persona8-yandex':
+              raise SystemExit('Unexpected OIDC subject')
+          iam = query('https://auth.yandex.cloud/oauth/token', data=dict(
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              audience='ajero87h3qk5uq8cuqgf',
+              requested_token_type='urn:ietf:params:oauth:token-type:access_token',
+              subject_token_type='urn:ietf:params:oauth:token-type:id_token',
+              subject_token=oidc))['access_token']
+          print('::add-mask::'+iam,flush=True)
+          import subprocess, sys, pathlib, re, urllib.error
+          try:
+              meta=query('https://ydb.api.cloud.yandex.net/ydb/v1/databases/etnhjlp1qi95kfs0aljv',iam)
+          except urllib.error.HTTPError as error:
+              raise SystemExit('YDB metadata HTTP '+str(error.code))
+          if meta.get('name')!='balansum-persona-db' or meta.get('folderId')!='b1g8nemb42p4sgklokod' or meta.get('status')!='RUNNING':
+              raise SystemExit('Unexpected database or status')
+          schema='cloud/persona8/schema.yql'
+          if subprocess.check_output(['git','hash-object',schema],text=True).strip()!='5fd9254c9db701edfa7aad2c0a9016895dbaad55':
+              raise SystemExit('Unreviewed schema')
+          sql=re.sub(r'--[^\n]*','',pathlib.Path(schema).read_text())
+          statements=[q.strip() for q in sql.split(';') if q.strip()]
+          names=[re.match(r'CREATE TABLE IF NOT EXISTS (p8_[a-z_]+) \(',q).group(1) for q in statements]
+          if len(set(names))!=10: raise SystemExit('Schema mismatch')
+          subprocess.run([sys.executable,'-m','pip','install','-q','--only-binary=:all:','ydb>=3,<4'],check=True)
+          import ydb
+          database='/ru-central1/b1gcsf6be08s16g1ku68/etnhjlp1qi95kfs0aljv'
+          with ydb.Driver(endpoint='grpcs://ydb.serverless.yandexcloud.net:2135',database=database,credentials=ydb.AccessTokenCredentials(iam)) as driver:
+              driver.wait(timeout=30,fail_fast=True)
+              with ydb.SessionPool(driver) as pool:
+                  for name,stmt in zip(names,statements):
+                      pool.retry_operation_sync(lambda session: session.execute_scheme(stmt+';'))
+                      desc=pool.retry_operation_sync(lambda session: session.describe_table(database+'/'+name))
+                      if not desc.columns: raise SystemExit('Missing columns')
+                      print('Verified table',name,flush=True)
