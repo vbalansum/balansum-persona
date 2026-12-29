@@ -2,7 +2,7 @@ name: Persona 8 isolated test
 on:
   push:
     branches: [persona8-yandex]
-    paths: ['web/persona8/**', 'tools/preview8.py', 'backend/**', '.github/workflows/preview8.yml']
+    paths: ['web/persona8/**', 'tools/preview8.py', 'cloud/persona8/entry8.py', 'cloud/persona8/storage8.py', 'backend/**', '.github/workflows/preview8.yml']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,9 @@ jobs:
           persist-credentials: false
       - run: node web/persona8/test.mjs
       - run: python -m unittest discover -s backend -p 'test_*.py'
-      - run: zip -j preview.zip tools/preview8.py backend/rules_v2.py backend/questions_v2.json
+      - run: |
+          printf 'ydb>=3,<4\ncryptography>=43,<47\n' > requirements.txt
+          zip -j preview.zip tools/preview8.py backend/rules_v2.py backend/questions_v2.json cloud/persona8/entry8.py cloud/persona8/storage8.py requirements.txt
       - uses: actions/upload-artifact@v4
         with:
           name: isolated-preview
@@ -32,7 +34,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: isolated-preview
-      - name: Deploy private validation function only
+      - name: Deploy private function and verify storage
         env:
           TARGET: d4eof4jtrcjth4veiumr
         shell: python
@@ -64,8 +66,8 @@ jobs:
           f=query(root+'functions/'+target,iam)
           if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
               raise SystemExit('Wrong function')
-          body=dict(functionId=target,runtime='python312',entrypoint='preview8.handler',
-                    resources={'memory':'134217728'},executionTimeout='10s',
+          body=dict(functionId=target,runtime='python312',entrypoint='entry8.handler',serviceAccountId='aje3v7vh3q3ckjdl78av',
+                    resources={'memory':'268435456'},executionTimeout='90s',
                     content=base64.b64encode(open('preview.zip','rb').read()).decode())
           req=http.Request(root+'versions',data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
           with http.urlopen(req,timeout=30) as res:
@@ -74,11 +76,11 @@ jobs:
               if op.get('done'): break
               time.sleep(3)
               op=query('https://operation.api.cloud.yandex.net/operations/'+op['id'],iam)
-          if not op.get('done') or 'error' in op: raise SystemExit('Deployment failed or timed out')
+          if not op.get('done') or 'error' in op: raise SystemExit('Deployment failed: '+str(op.get('error',{}).get('message','timeout'))[:240])
           print('Created version',op['response']['id'])
           def invoke(event):
               request=http.Request('https://functions.yandexcloud.net/'+target+'?integration=raw', data=json.dumps(event).encode(),headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
-              with http.urlopen(request,timeout=30) as resp:
+              with http.urlopen(request,timeout=100) as resp:
                   return json.load(resp)
           checks=invoke({'action':'test'})
           if not isinstance(checks,dict) or len(checks)<6 or set(checks.values())!={'OK'}:
@@ -89,3 +91,7 @@ jobs:
           if result.get('valid') is not True or result.get('saved') is not False or invoke(dict(sample,fields={})).get('valid') is not False:
               raise SystemExit('Validation failed')
           print('Synthetic valid and incomplete briefs checked')
+          storage=invoke({'action':'storage_test'})
+          if storage!={'draft':True,'audio':True,'cleaned':True}:
+              raise SystemExit('Probe failed: '+str({k:storage.get(k) for k in ('failure','code','lines')}))
+          print('P8 VERIFIED: draft, audio, cleanup')
