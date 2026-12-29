@@ -112,3 +112,23 @@ jobs:
               check(invoke(dict(ticket,action='preview_remove')),{'ok':True})
           check(invoke(dict(ticket,action='preview_read')),{'error':'not_found'})
           print('P8 VERIFIED: brief, identity, isolation, removal')
+          import io,wave
+          buf=io.BytesIO()
+          with wave.open(buf,'wb') as w:
+              w.setparams((1,2,8000,0,'NONE','NONE'))
+              w.writeframes(bytes(16000))
+          clip=dict(type='audio/wav',seconds=1,data=base64.b64encode(buf.getvalue()).decode())
+          body=dict(action='check_brief',identity=dict(name='Test',phone=form['phone'],method='telegram',contact='@example'),
+                    choices=form['choices'],fields=form['fields'],clips={'episode':clip},
+                    consent=dict(adult=True,privacy=True,personal=True,offer=True,audio=True))
+          headers={'Origin':'https://balansum.ru'}
+          def post():
+              return invoke(dict(httpMethod='POST',headers=headers,body=json.dumps(body)))
+          if post()['statusCode']!=403: raise SystemExit('Missing ticket accepted')
+          headers['X-P8-Test']=invoke({'action':'issue_preview'})['ticket']
+          result=post()
+          if result['statusCode']!=200 or json.loads(result['body'])!=dict(verified=True,audio=1,cleaned=True):
+              raise SystemExit('Tilda check failed '+str(result['statusCode']))
+          body['consent']['audio']=False
+          if post()['statusCode']!=422: raise SystemExit('Audio consent missing')
+          print('P8 VERIFIED: Tilda payload, audio, contacts, cleanup, access')
