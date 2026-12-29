@@ -1,0 +1,27 @@
+name: Persona 8 build
+on:
+  push:
+    branches: [persona8-yandex]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s backend -p "test_*.py"
+      - run: python tools/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: persona8-demo-and-legacy-api
+          path: |
+            dist/Balansum-7.4.2.zip
+            web/persona8/demo-tilda.html
+          if-no-files-found: error
+          retention-days: 3
