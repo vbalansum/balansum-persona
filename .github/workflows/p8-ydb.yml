@@ -53,7 +53,8 @@ jobs:
           statements=[q.strip() for q in sql.split(';') if q.strip()]
           names=[re.match(r'CREATE TABLE IF NOT EXISTS (p8_[a-z_]+) \(',q).group(1) for q in statements]
           if len(set(names))!=10: raise SystemExit('Schema mismatch')
-          subprocess.run([sys.executable,'-m','pip','install','-q','--only-binary=:all:','ydb>=3,<4'],check=True)
+          subprocess.run([sys.executable,'-m','pip','install','--target','/tmp/p8deps','-q','--only-binary=:all:','ydb>=3,<4'],check=True)
+          sys.path.insert(0,"/tmp/p8deps")
           import ydb
           database='/ru-central1/b1gcsf6be08s16g1ku68/etnhjlp1qi95kfs0aljv'
           with ydb.Driver(endpoint='grpcs://ydb.serverless.yandexcloud.net:2135',database=database,credentials=ydb.AccessTokenCredentials(iam)) as driver:
