@@ -1,0 +1,39 @@
+name: Yandex access check
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['.github/workflows/yc-check.yml']
+permissions:
+  id-token: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify branch identity and read function metadata
+        shell: python
+        run: |
+          import os, json, base64, urllib.request as http, urllib.parse as url
+          def query(endpoint, token=None, data=None):
+              req = http.Request(endpoint, data=url.urlencode(data).encode() if data else None)
+              if token:
+                  req.add_header('Authorization', 'Bearer '+token)
+              with http.urlopen(req,timeout=20) as res:
+                  return json.load(res)
+          env = os.environ
+          oidc = query(env['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=https%3A%2F%2Fgithub.com%2Fvbalansum',env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+          sub = json.loads(base64.urlsafe_b64decode(oidc.split('.')[1]+'==='))['sub']
+          print('GitHub subject:',sub,flush=True)
+          if sub != 'repo:vbalansum@361904536/balansum-persona@1516487775:ref:refs/heads/persona8-yandex':
+              raise SystemExit('Unexpected OIDC subject')
+          iam = query('https://auth.yandex.cloud/oauth/token', data=dict(
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              audience='ajero87h3qk5uq8cuqgf',
+              requested_token_type='urn:ietf:params:oauth:token-type:access_token',
+              subject_token_type='urn:ietf:params:oauth:token-type:id_token',
+              subject_token=oidc))['access_token']
+          print('::add-mask::'+iam,flush=True)
+          f = query('https://serverless-functions.api.cloud.yandex.net/functions/v1/functions/d4esajjucgeinve30jl7',iam)
+          if f['name']!='balansum-persona-api' or f['folderId']!='b1g8nemb42p4sgklokod':
+              raise SystemExit('Wrong function')
+          print('Verified:',f['name'])
