@@ -1,0 +1,284 @@
+[
+  {
+    "path": "release8/.gitignore",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "fe4555540cc9367f4cc0620f6a35bb14b603f1de"
+  },
+  {
+    "path": "standalone/.dockerignore",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "a9dbf9d669afb0519b0fd49dc050aa6c27bff2b9"
+  },
+  {
+    "path": "standalone/.env.example",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "e45ab1a03aa1f25cce816aa6012c6e7cd9896db8"
+  },
+  {
+    "path": "standalone/Caddyfile",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "aeb7229227bb97e1cb827b713bf39f1184c948c5"
+  },
+  {
+    "path": "standalone/DEPLOY-RU.md",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "348f8cf0aca2b84ec35be920ee9ff36ffa4cf260"
+  },
+  {
+    "path": "standalone/Dockerfile",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "acf7503dcaa3e45a51092fa93cfd49645d6c1f3d"
+  },
+  {
+    "path": "standalone/README.md",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "924c664949ac38762286386937e714bd4baede6a"
+  },
+  {
+    "path": "standalone/backup-to.sh",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "b127cf0d08fdb97903ad8554ba2d8cbf5d5710bc"
+  },
+  {
+    "path": "standalone/backup.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "d7a614c24c0587ddcec221b2d01cc3a681816470"
+  },
+  {
+    "path": "standalone/compose.yaml",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "29276d87684731edc52da7e7c5c6c206d070766e"
+  },
+  {
+    "path": "standalone/deploy.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "f235e30585d987791080c47a397681c371bb4352"
+  },
+  {
+    "path": "standalone/e2e/flow.mjs",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "e1c1fd0e3aa617ae8253dbc38620c03d63a03a99"
+  },
+  {
+    "path": "standalone/lib/api.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "99a2fb40f207051925d106ea15c371ef13b80739"
+  },
+  {
+    "path": "standalone/lib/audit.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "ec91ccb6228f75a8eb58f8f75eb487622d899bd8"
+  },
+  {
+    "path": "standalone/lib/config.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "b19e3454de71cc5a2a37e9e8fa9913d5e4a222d9"
+  },
+  {
+    "path": "standalone/lib/http.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "4168618c3d3128b3d51934ddcb85302eb7fba4eb"
+  },
+  {
+    "path": "standalone/lib/inspect.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "fa792de68dcdaefabb488d515e61dc42f57bea4b"
+  },
+  {
+    "path": "standalone/lib/payment.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "74c05594e8c5e5d1e38a7577c4dc569799132859"
+  },
+  {
+    "path": "standalone/lib/preflight.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "ad3b1a7f2eaf5831d185248e971694c29478ee04"
+  },
+  {
+    "path": "standalone/lib/store.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "97694ec704e1e022ada5fa11183af54a93165430"
+  },
+  {
+    "path": "standalone/package.json",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "a994d8d221cf99d9e7b4b757ed59c88c7489d9f7"
+  },
+  {
+    "path": "standalone/preview.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "2e0a23bc06caf33cd2570e71ad4682542cd844e7"
+  },
+  {
+    "path": "standalone/public/app.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "e436208e8a06da5fd3c8c7490e4ef554fbffb354"
+  },
+  {
+    "path": "standalone/public/content.json",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "d62a00a3f22a0bfd13d66a5490b203133396b07c"
+  },
+  {
+    "path": "standalone/public/documents.json",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "c1f1a7d3e5a1ae7b9430049c0290b7567e80477e"
+  },
+  {
+    "path": "standalone/public/index.html",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "3a47caa9aadfd26ddcdf46bc57d33fad1415efab"
+  },
+  {
+    "path": "standalone/public/landing.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "40bff0ee3b80d84d3373eb16df69a9cb9e2b3496"
+  },
+  {
+    "path": "standalone/public/questions.json",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "ad33fac328c1b5307b77650b66508074bdea5666"
+  },
+  {
+    "path": "standalone/public/recorder.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "1c723aec573e3fb772c880111f698b23b0a30367"
+  },
+  {
+    "path": "standalone/public/rules.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "2a71ad8ff308c47ed01fb1d602f4b6e827ae3f0d"
+  },
+  {
+    "path": "standalone/public/stage1.png",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "d69d2877dab6982f2d90473f6eb2575ef52f6797"
+  },
+  {
+    "path": "standalone/public/stage2.png",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "7aac2ebd5a1fd5c562d6a76ac01f81db59245863"
+  },
+  {
+    "path": "standalone/public/stage3.png",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "fd4a7b0dd078a6f36176c41dc3a99d684ca59642"
+  },
+  {
+    "path": "standalone/public/stage4.png",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "a664ea3669c340352c4d6317bca55a5d0e940d07"
+  },
+  {
+    "path": "standalone/public/stage5.png",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "e232cdc74da7f2e93b3e9cca818c8904ac130577"
+  },
+  {
+    "path": "standalone/public/style.css",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "cb0881d1c57b637f530f9884207305be73033f7d"
+  },
+  {
+    "path": "standalone/server.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "363a35e87b47b65e7e44d3fdaed47725ac75861e"
+  },
+  {
+    "path": "standalone/setup.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "7ac3d71f7bba4c0b84b77c050171c435f956577c"
+  },
+  {
+    "path": "standalone/test/operations.test.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "7c1d2c059b7f4d81e5ceedf653f9615fa4740ef0"
+  },
+  {
+    "path": "standalone/test/preflight.test.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "964aab785e60f9740197654e77f56a2cd3a1d770"
+  },
+  {
+    "path": "standalone/test/service.test.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "8fb78a8f9f89f7a5a740a6b728eb81da3739a8cf"
+  },
+  {
+    "path": "standalone/test/ui.test.js",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "9e21c0a695cb9e84454f0b04fab8f2546e8eb431"
+  },
+  {
+    "path": "release8/START.md",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "d716f63685b7829c0ed76241775d07c1f41e4195"
+  },
+  {
+    "path": "release8/Persona-demo.html",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "bdf3079e6e8d9c3ccc7e238ded9dd164bc57b81a"
+  },
+  {
+    "path": "release8/DEPLOY-RU.md",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "348f8cf0aca2b84ec35be920ee9ff36ffa4cf260"
+  },
+  {
+    "path": "release8/Persona.patch",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "7a896c136d0783eb807a4757bbf920d72049bfc8"
+  },
+  {
+    "path": "release8/publish.mjs",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "a660d20609c4648b73b50bad6ae515666d28cded"
+  }
+]

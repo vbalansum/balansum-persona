@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!package.json
+!server.js
+!preview.js
+!backup.js
+!lib
+!lib/**
+!test
+!test/**
+!public
+!public/**
+
+!.env.example
+!setup.js
+!deploy.js

@@ -1,0 +1,39 @@
+services:
+  persona:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    env_file: .env
+    environment:
+      MODE: ${PERSONA_MODE:-${MODE:-demo}}
+      SHOP_ID: ${PERSONA_SHOP:-${SHOP_ID:-}}
+      SHOP_SECRET: ${PERSONA_SECRET:-${SHOP_SECRET:-}}
+      HOST: 0.0.0.0
+      TRUST_PROXY: "yes"
+    volumes:
+      - records:/app/data
+      - ./private:/app/private:ro
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      persona:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE: ${ORIGIN:?Specify ORIGIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxyconfig:/config
+volumes:
+  records:
+  certificates:
+  proxyconfig:

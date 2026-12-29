@@ -1,0 +1,28 @@
+name: Persona 8 RC2
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['standalone/**', '.github/workflows/rc8.yml', 'release8/manifest.json']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify original release on import
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          for item in json.load(open('release8/manifest.json')):
+              assert subprocess.check_output(['git','hash-object',item['path']],text=True).strip()==item['sha'],item['path']
+          PY
+      - run: docker build -t persona8:ci standalone
+      - name: Start isolated demo and check HTTP
+        run: |
+          docker run -d --name rc8 -e MODE=demo -p 127.0.0.1:4173:4173 persona8:ci
+          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/health
+          docker rm -f rc8
