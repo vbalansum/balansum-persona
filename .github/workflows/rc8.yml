@@ -24,5 +24,6 @@ jobs:
       - name: Start isolated demo and check HTTP
         run: |
           docker run -d --name rc8 -e MODE=demo -p 127.0.0.1:4173:4173 persona8:ci
-          curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/health
+          curl --retry 8 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:4173/health || { docker logs rc8; exit 1; }
+          curl -fsS -H "Origin: http://127.0.0.1:4173" -H "Content-Type: application/json" -d '{}' http://127.0.0.1:4173/api/state | python -c 'import json,sys; assert json.load(sys.stdin)["mode"]=="demo"'
           docker rm -f rc8
