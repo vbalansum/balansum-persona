@@ -95,3 +95,20 @@ jobs:
           if storage!={'draft':True,'audio':True,'cleaned':True}:
               raise SystemExit('Probe failed: '+str({k:storage.get(k) for k in ('failure','code','lines')}))
           print('P8 VERIFIED: draft, audio, cleanup')
+          form={k:v for k,v in sample.items() if k!='action'}
+          def check(result,expected):
+              if result!=expected:
+                  raise SystemExit('Preview check failed: '+str(result.get('failure','mismatch'))[:50])
+          check(invoke(dict(action='preview_save',form=dict(form,fields={}))),{'error':'invalid'})
+          ticket=invoke(dict(action='preview_save',form=form))
+          if set(ticket)!={'id','owner'}:
+              raise SystemExit('Preview save failed: '+str(ticket.get('failure','invalid')))
+          try:
+              other=dict(ticket,owner=os.urandom(32).hex())
+              check(invoke(dict(other,action='preview_read')),{'error':'not_found'})
+              check(invoke(dict(other,action='preview_remove')),{'ok':True})
+              check(invoke(dict(ticket,action='preview_read')),{'form':form})
+          finally:
+              check(invoke(dict(ticket,action='preview_remove')),{'ok':True})
+          check(invoke(dict(ticket,action='preview_read')),{'error':'not_found'})
+          print('P8 VERIFIED: brief, identity, isolation, removal')
