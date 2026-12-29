@@ -22,7 +22,7 @@ jobs:
           retention-days: 1
   deploy:
     needs: contracts
-    if: vars.PERSONA8_TEST_ID != ''
+    concurrency: persona8-test-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -34,7 +34,7 @@ jobs:
           name: isolated-preview
       - name: Deploy private validation function only
         env:
-          TARGET: ${{ vars.PERSONA8_TEST_ID }}
+          TARGET: d4eof4jtrcjth4veiumr
         shell: python
         run: |
           import os, json, base64, urllib.request as http, urllib.parse as url
@@ -76,3 +76,16 @@ jobs:
               op=query('https://operation.api.cloud.yandex.net/operations/'+op['id'],iam)
           if not op.get('done') or 'error' in op: raise SystemExit('Deployment failed or timed out')
           print('Created version',op['response']['id'])
+          def invoke(event):
+              request=http.Request('https://functions.yandexcloud.net/'+target+'?integration=raw', data=json.dumps(event).encode(),headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
+              with http.urlopen(request,timeout=30) as resp:
+                  return json.load(resp)
+          checks=invoke({'action':'test'})
+          if not isinstance(checks,dict) or len(checks)<6 or set(checks.values())!={'OK'}:
+              raise SystemExit('Cloud self-test failed')
+          print('Cloud tests passed:',len(checks))
+          sample=dict(action='validate',phone='+79991234567',contact_method='telegram',contact_details='@example',choices={'route':[0],'comfort':[0]},fields={'episode':{'text':'test'},'response':{'text':'test'}})
+          result=invoke(sample)
+          if result.get('valid') is not True or result.get('saved') is not False or invoke(dict(sample,fields={})).get('valid') is not False:
+              raise SystemExit('Validation failed')
+          print('Synthetic valid and incomplete briefs checked')
