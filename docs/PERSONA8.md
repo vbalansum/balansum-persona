@@ -5,3 +5,7 @@ GitHub Actions в persona8-yandex тестирует Python и пакует API 
 
 ## Проверка доступа 29.12.2026
 .github/workflows/yc-check.yml → федерация balansum-github → balansum-github-deploy → чтение метаданных balansum-persona-api. [Проверка успешна](https://github.com/vbalansum/balansum-persona/actions/runs/52566226251). Только ветка persona8-yandex. Версии не публиковались. Перед выкладкой проверить привязки шлюзов к $latest.
+
+## Изолированная сборка
+web/persona8/brief.mjs преобразует ответы и проверяет возврат аудио через переданную функцию request. test.mjs проверяет шесть веток с rules_v2.py и имитацией API. В демо Tilda модуль пока не активирован.
+preview8.yml собирает только валидатор и вопросы. Выкладка требует переменной PERSONA8_TEST_ID и роли functions.editor на balansum-persona8-test. При отсутствии переменной пропускается. Без доступа к хранилищам, оплате и аккаунту исполнения. Не использовать старую функцию для тестов из-за ссылок на $latest в ранее предоставленных шлюзах. Старый yc-check.yml проверял исходный ресурс до переноса прав.
