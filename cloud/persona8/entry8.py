@@ -2,6 +2,10 @@
 import preview8
 
 def handler(event, context):
+    if isinstance(event,dict) and 'httpMethod' in event:
+        return bridge(event,context)
+    if event=={'action':'issue_preview'}:
+        return {'ticket':ticket(context)}
     if event == {'action':'storage_test'}:
         try:
             from storage8 import probe
@@ -75,3 +79,100 @@ def preview_order(event,context):
             if not rows: return denied
             return {'form':{**unseal(box,':brief',rows[0].payload),
                             **unseal(contact,':identity',rows[0].cipher)}}
+
+import base64, json, os, re, time, uuid
+
+def ticket(context, supplied=None):
+    from storage8 import key_boxes
+    box,_=key_boxes(context.token['access_token'])
+    aad=b'persona8:tilda:preview:v1'
+    if supplied is None:
+        iv=os.urandom(12)
+        return (iv+box.encrypt(iv,str(int(time.time())+7200).encode(),aad)).hex()
+    raw=bytes.fromhex(supplied)
+    return int(box.decrypt(raw[:12],raw[12:],aad))>time.time()
+
+def bridge(event,context):
+    headers={'Access-Control-Allow-Origin':'https://balansum.ru',
+             'Access-Control-Allow-Headers':'Content-Type,X-P8-Test',
+             'Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store',
+             'Content-Type':'application/json'}
+    def reply(status,data):
+        return dict(statusCode=status,headers=headers,body=json.dumps(data))
+    h={k.lower():v for k,v in event.get('headers',{}).items()}
+    if h.get('origin')!='https://balansum.ru': return reply(403,{})
+    if event['httpMethod']=='OPTIONS': return reply(200,{})
+    if event['httpMethod']!='POST': return reply(405,{})
+    try:
+        cap=h.get('x-p8-test','')
+        if not re.fullmatch('[a-f0-9]{76}',cap) or not ticket(context,cap): return reply(403,{})
+    except Exception: return reply(403,{})
+    try:
+        body=event['body']
+        if event.get('isBase64Encoded'): body=base64.b64decode(body,validate=True)
+        if len(body)>2900000: return reply(413,{})
+        data=json.loads(body)
+        if not isinstance(data,dict) or data.get('action')!='check_brief': return reply(400,{})
+        return reply(200,check_brief(data,context))
+    except (ValueError,TypeError,KeyError,AttributeError): return reply(422,{'error':'invalid'})
+    except Exception: return reply(500,{'error':'storage'})
+
+def check_brief(data,context):
+    from storage8 import Storage, DB, ENDPOINT, key_boxes, ydb
+    import rules_v2 as rules
+    consent=data['consent']
+    clips=data['clips']
+    if not isinstance(clips,dict) or len(clips)>12 or not all(consent.get(k) is True for k in ('privacy','personal','adult','offer')):
+        raise ValueError()
+    if clips and consent.get('audio') is not True: raise ValueError()
+    identity=data['identity']
+    if set(identity)!={'name','phone','method','contact'} or not 1<=len(identity['name'].strip())<=100: raise ValueError()
+    rules.phone(identity['phone'])
+    rules.contact(identity['method'],identity['contact'],identity['phone'])
+    fields=data['fields']
+    if any(set(v)-{'text'} for v in fields.values()): raise ValueError()
+    token=context.token['access_token']
+    box,contact=key_boxes(token)
+    oid='check-'+uuid.uuid4().hex
+    def seal(key,label,value):
+        iv=os.urandom(12)
+        return iv+key.encrypt(iv,value,(oid+':'+label).encode())
+    def read(key,label,value):
+        return key.decrypt(value[:12],value[12:],(oid+':'+label).encode())
+    with ydb.Driver(endpoint=ENDPOINT,database=DB,credentials=ydb.AccessTokenCredentials(token)) as driver:
+        driver.wait(timeout=15,fail_fast=True)
+        with ydb.SessionPool(driver) as pool:
+            db=Storage(pool,token)
+            keys=[]
+            ready={}
+            db.draft(oid,seal(box,'draft',b'{}'),seal(box,'consent',json.dumps(consent).encode()))
+            try:
+                for field,c in clips.items():
+                    if not re.fullmatch('[a-zA-Z0-9_]{1,60}',field) or not 1<=c['seconds']<=180: raise ValueError()
+                    raw=base64.b64decode(c['data'],validate=True)
+                    mime=c['type'].split(';')[0].lower()
+                    if not raw or mime not in ('audio/webm','audio/mp4','audio/ogg','audio/wav'): raise ValueError()
+                    label='clip:'+field
+                    keys.append(db.add_clip(oid,field,seal(box,label,raw)))
+                    if read(box,label,db.read_clip(oid,field))!=raw: raise RuntimeError()
+                    ready[field]=uuid.uuid4().hex
+                    fields.setdefault(field,{'text':''})['audio_id']=ready[field]
+                result=rules.review(data['choices'],fields,audio_consent=bool(ready),ready_audio=ready)
+                if not result['ready'] or set(ready)-set(result['fields']): raise ValueError()
+                answers=json.dumps({'fields':fields,'choices':data['choices'],'audio':ready}).encode()
+                person=json.dumps(identity).encode()
+                db.execute("""DECLARE $id AS Utf8; DECLARE $answers AS String; DECLARE $person AS String;
+                    UPDATE p8_orders SET payload=$answers WHERE id=$id;
+                    INSERT INTO p8_identities (oid,cipher) VALUES ($id,$person);""",
+                    id=oid,answers=seal(box,'answers',answers),person=seal(contact,'identity',person))
+                row=db.execute("""DECLARE $id AS Utf8;
+                    SELECT o.payload AS payload,i.cipher AS cipher FROM p8_orders AS o
+                    INNER JOIN p8_identities AS i ON o.id=i.oid WHERE o.id=$id;""",id=oid)[0].rows[0]
+                if read(box,'answers',row.payload)!=answers or read(contact,'identity',row.cipher)!=person: raise RuntimeError()
+            finally:
+                for key in keys: db.obj('DELETE',key)
+                db.execute("""DECLARE $id AS Utf8;
+                    DELETE FROM p8_clips WHERE oid=$id;
+                    DELETE FROM p8_identities WHERE oid=$id;
+                    DELETE FROM p8_orders WHERE id=$id;""",id=oid)
+            return {'verified':True,'audio':len(keys),'cleaned':True}
