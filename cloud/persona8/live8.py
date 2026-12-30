@@ -40,9 +40,62 @@ def configure(event,context):
         db.execute("DECLARE $p AS String; UPSERT INTO p8_meta(id,proof) VALUES ('store_v1'u,$p);",p=proof)
     return dict(open=cfg['open'],rub=rub)
 
-def live(data,context):
+COOKIE='__Host-p8admin'
+LIFETIME=30*86400
+
+def session(data,context,cookie,headers):
+    from http.cookies import SimpleCookie
     token=context.token['access_token']
+    action=data['action']
+    jar=SimpleCookie()
+    try: jar.load(cookie or '')
+    except Exception: jar.clear()
+    old=jar[COOKIE].value if COOKIE in jar else ''
+    def set_cookie(value,age):
+        headers['Set-Cookie']=f'{COOKIE}={value}; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Max-Age={age}'
+    def sid(value):
+        return 'admin30_'+hashlib.sha256(value.encode()).hexdigest()
+    valid=bool(re.fullmatch('[a-f0-9]{64}',old))
+    if action=='logout':
+        if valid:
+            with connection(token) as db:
+                db.execute('DECLARE $id AS Utf8; DELETE FROM p8_meta WHERE id=$id;',id=sid(old))
+        set_cookie('',0)
+        return {'ok':True}
+    if action=='login' and data.get('remember') is not True:
+        return live(data,context)
+    if action not in ('login','resume') and data.get('key'):
+        return live(data,context)
+    if action!='login' and not valid: return {'error':'denied'}
     cfg=settings(token)
+    if not cfg: return {'error':'denied'}
+    now=int(time.time())
+    if action=='login':
+        if not password_ok(data,cfg): return {'error':'denied'}
+        value=os.urandom(32).hex()
+        proof=str(now+LIFETIME).encode()+b'.'+hashlib.sha256((value+cfg['admin']).encode()).digest()
+        with connection(token) as db:
+            db.execute('DECLARE $id AS Utf8; DECLARE $p AS String; UPSERT INTO p8_meta(id,proof) VALUES ($id,$p);',id=sid(value),p=proof)
+            if valid: db.execute('DECLARE $id AS Utf8; DELETE FROM p8_meta WHERE id=$id;',id=sid(old))
+        set_cookie(value,LIFETIME)
+        return {'ok':True}
+    with connection(token) as db:
+        rows=db.execute('DECLARE $id AS Utf8; SELECT proof FROM p8_meta WHERE id=$id;',id=sid(old))[0].rows
+        if not rows: return {'error':'denied'}
+        expiry,proof=rows[0].proof.split(b'.',1)
+        if int(expiry)<=now or not hmac.compare_digest(proof,hashlib.sha256((old+cfg['admin']).encode()).digest()):
+            db.execute('DECLARE $id AS Utf8; DELETE FROM p8_meta WHERE id=$id;',id=sid(old))
+            return {'error':'denied'}
+    if action=='resume': return {'ok':True,'expires':int(expiry)}
+    return live(data,context,authenticated=cfg)
+
+def password_ok(data,cfg):
+    key=data.get('key','')
+    return isinstance(key,str) and bool(key) and hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(),cfg['admin'])
+
+def live(data,context,*,authenticated=None):
+    token=context.token['access_token']
+    cfg=authenticated or settings(token)
     if not cfg: return dict(status='closed')
     if data['action']=='store':
         if not cfg['open']: return dict(status='closed')
@@ -50,8 +103,7 @@ def live(data,context):
         value=json.dumps([cfg['sid'],cfg['shop'],cfg['price'],int(time.time()*1000)+7200000,'live8']).encode()
         raw=iv+key_boxes(token)[0].encrypt(iv,value,payment8.AAD)
         return dict(status='available',price=cfg['price'],invite=raw.hex())
-    key=data.get('key','')
-    if not isinstance(key,str) or not key or not hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(),cfg['admin']):
+    if authenticated is None and not password_ok(data,cfg):
         return {'error':'denied'}
     if data['action']=='login': return {'ok':True}
     with connection(token) as db:
