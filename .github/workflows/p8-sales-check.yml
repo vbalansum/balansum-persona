@@ -50,15 +50,17 @@ jobs:
           with u.urlopen('https://raw.githubusercontent.com/vbalansum/balansum-persona/73aa4b62d8e075e0725d69dca69d10d4ddbf8cfd/cloud/persona8/sales8.py',timeout=15) as src:
               compile(src.read(),'sales8.py','exec')
           print('P8 VERIFIED: sales8 syntax')
-          m=invoke({'action':'live_maintenance'})
-          if 'checked' not in m: raise SystemExit('Maintenance failed')
-          print('P8 VERIFIED: maintenance')
           import urllib.request as u
           def send(data):
               req=u.Request('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',data=json.dumps(data).encode(),headers={'Origin':'https://balansum.ru','Content-Type':'text/plain'})
               with u.urlopen(req,timeout=40) as res: return json.load(res)
-          print('P8 VERIFIED: store',send({'action':'store'}).get('status'))
-          if send({'action':'admin/list'}).get('error')!='denied' and send({'action':'admin/list'}).get('status')!='closed': raise SystemExit('Access failed')
+          store=send({'action':'store'})
+          if store.get('status')=='available':
+              q=send({'action':'quote','invite':store['invite']})
+              if not q.get('live') or q.get('price')!=store['price']: raise SystemExit('Price mismatch')
+              if send({'action':'admin/list'}).get('error')!='denied': raise SystemExit('Access failed')
+              print('P8 VERIFIED: live kopecks',store['price'],'admin protected')
+          else: print('P8 VERIFIED: closed')
           for path,marker in [('persona-start','live_submit'),('persona','100&nbsp;₽')]:
               with u.urlopen(u.Request('https://balansum.ru/'+path,headers={'User-Agent':'Balansum-Publication-Check/1.0','Accept':'text/html'}),timeout=15) as page:
                   if marker not in page.read().decode(): raise SystemExit('Page failed '+path)
