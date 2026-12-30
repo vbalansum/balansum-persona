@@ -19,7 +19,7 @@ jobs:
               print('NETWORK',method,r.status,[(k,v) for k,v in r.headers.items() if k.lower().startswith('access-control')])
           import time
           for i in range(5):
-              with u.urlopen('https://balansum.ru/persona-demo-8?rev=c748578'+str(i),timeout=15) as page:
+              with u.urlopen(u.Request('https://balansum.ru/persona-demo-8',headers={'User-Agent':'Balansum-Publication-Check/1.0','Accept':'text/html'}),timeout=15) as page:
                   html=page.read().decode()
               if 'demo_submit' in html and 'p8cap' not in html and 'sendDemo' in html:
                   print('NETWORK published form updated')
