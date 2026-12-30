@@ -14,7 +14,7 @@ def request(url,headers,body=None):
     with urllib.request.build_opener(NoRedirect).open(req,timeout=12) as res:
         return json.load(res)
 
-def client(token,secret_id):
+def client(token,secret_id,*,sandbox=False):
     payload=request('https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/'+secret_id+'/payload',
                     {'Authorization':'Bearer '+token})
     keys={e['key']:e.get('textValue','') for e in payload['entries']}
@@ -27,8 +27,10 @@ def client(token,secret_id):
             headers.update({'Content-Type':'application/json','Idempotence-Key':attempt})
         return request(API+path,headers,json.dumps(body).encode() if body is not None else None)
     me=ask('me')
-    if me.get('test') is True: raise ValueError('TEST_STORE')
-    if me.get('test') is not False: raise ValueError('MODE_MISSING')
+    if sandbox:
+        if me.get('test') is not True: raise ValueError('TEST_REQUIRED')
+    elif me.get('test') is True: raise ValueError('TEST_STORE')
+    elif me.get('test') is not False: raise ValueError('MODE_MISSING')
     if 'account_id' not in me: raise ValueError('ACCOUNT_MISSING')
     if str(me['account_id'])!=shop: raise ValueError('ACCOUNT_MISMATCH')
     return shop,ask
@@ -42,7 +44,7 @@ def receipt_code(row):
 def receipt_status(data,token):
     from live8 import connection, settings
     oid,code=data.get('id',''),data.get('receipt','')
-    if not re.fullmatch('live8-[0-9a-f]{32}',oid) or not re.fullmatch('[0-9a-f]{64}',code):
+    if not re.fullmatch('(?:live8|demo8)-[0-9a-f]{32}',oid) or not re.fullmatch('[0-9a-f]{64}',code):
         raise ValueError()
     with connection(token) as db:
         rows=db.execute("""DECLARE $id AS Utf8;
@@ -53,23 +55,33 @@ def receipt_status(data,token):
         if not row.started or time.time()*1000>row.started+86400000:
             return dict(status='expired')
         state=row.status
+        sandbox=oid.startswith('demo8-')
+        if sandbox:
+            from storage8 import key_boxes
+            records=db.execute("DECLARE $id AS Utf8; SELECT proof FROM p8_meta WHERE id=$id;",id='sandbox_'+row.pilot)[0].rows
+            if not records: raise ValueError()
+            raw=records[0].proof
+            if hashlib.sha256(raw).hexdigest()!=row.pilot: raise ValueError()
+            sid,shop,price,_,mode=json.loads(key_boxes(token)[0].decrypt(raw[:12],raw[12:],AAD))
+            if mode!='sandbox' or price!=row.price: raise ValueError()
+            cfg=dict(sid=sid,shop=shop)
         if state=='pilot_pending':
-            cfg=settings(token)
-            shop,ask=client(token,cfg['sid'])
+            if not sandbox: cfg=settings(token)
+            shop,ask=client(token,cfg['sid'],sandbox=sandbox)
             if shop!=cfg['shop']: raise ValueError()
-            state=checkout(db,oid,'payment_status',shop,ask,row.price,row.pilot,row.started+7200000)['status']
-        return dict(status=state,id=oid,price=row.price)
+            state=checkout(db,oid,'payment_status',shop,ask,row.price,row.pilot,row.started+7200000,sandbox=sandbox)['status']
+        return dict(status=state,id=oid,price=row.price,sandbox=sandbox)
 
-def create_body(row):
+def create_body(row,*,sandbox=False):
     return dict(amount=amount(row.price),capture=True,
-                confirmation=dict(type='redirect',return_url='https://balansum.ru/persona-start?v=8.4#p8return='+row.id+'.'+receipt_code(row) if row.id.startswith('live8-') else RETURN_URL),
+                confirmation=dict(type='redirect',return_url='https://balansum.ru/persona-start?v=8.4#p8return='+row.id+'.'+receipt_code(row) if row.id.startswith('live8-') or sandbox else RETURN_URL),
                 metadata=dict(order_id=row.id,attempt=row.attempt),
                 description='Персональная аудиопрактика')
 
-def verify(row,p,shop):
+def verify(row,p,shop,*,sandbox=False):
     pid=p['id']
     if str(uuid.UUID(pid))!=pid or (row.provider and row.provider!=pid): raise ValueError()
-    if p.get('test') is not False or str(p['recipient']['account_id'])!=shop: raise ValueError()
+    if p.get('test') is not sandbox or str(p['recipient']['account_id'])!=shop: raise ValueError()
     if p['metadata'].get('order_id')!=row.id or p['metadata'].get('attempt')!=row.attempt: raise ValueError()
     if p['amount']!=amount(row.price): raise ValueError()
     state=p['status']
@@ -81,7 +93,8 @@ def verify(row,p,shop):
         if u.scheme!='https' or u.netloc not in ('yoomoney.ru','yookassa.ru') or '\\' in url: raise ValueError()
     return {'succeeded':'pilot_paid','canceled':'pilot_canceled'}.get(state,'pilot_pending'),url if state=='pending' else None
 
-def checkout(db,oid,action,shop,ask,price,invite,expires):
+def checkout(db,oid,action,shop,ask,price,invite,expires,*,sandbox=False):
+    if sandbox and not oid.startswith('demo8-'): raise ValueError()
     def get():
         rows=db.execute("""DECLARE $id AS Utf8;
             SELECT id,status,attempt,provider,price,started,deadline,pilot FROM p8_orders WHERE id=$id;""",id=oid)[0].rows
@@ -108,8 +121,8 @@ def checkout(db,oid,action,shop,ask,price,invite,expires):
     else:
         if now>=expires or now-row.started>=72000000: return dict(status='review')
         if action!='checkout': return dict(status='retry')
-        p=ask('payments',row.attempt,create_body(row))
-    state,link=verify(row,p,shop)
+        p=ask('payments',row.attempt,create_body(row,sandbox=sandbox))
+    state,link=verify(row,p,shop,sandbox=sandbox)
     db.execute("""DECLARE $id AS Utf8; DECLARE $a AS Utf8; DECLARE $pid AS Utf8;
         DECLARE $state AS Utf8; DECLARE $now AS Int64;
         INSERT INTO p8_unique_keys(kind,key_hash,oid)
@@ -131,10 +144,11 @@ def issue(data,context):
     sid=data['secret_id']
     rub=data.get('rub',DEFAULT_RUB)
     if type(rub)!=int or not 1<=rub<=100000 or not re.fullmatch('[a-z0-9]{20}',sid): raise ValueError()
-    shop,_=client(token,sid)
+    sandbox=data.get('sandbox') is True
+    shop,_=client(token,sid,sandbox=sandbox)
     box,_=key_boxes(token)
     nonce=os.urandom(12)
-    value=json.dumps([sid,shop,rub*100,int(time.time()*1000)+7200000]).encode()
+    value=json.dumps([sid,shop,rub*100,int(time.time()*1000)+7200000]+(['sandbox'] if sandbox else [])).encode()
     return {'invite':(nonce+box.encrypt(nonce,value,AAD)).hex(),'rub':rub}
 
 def handle(data,context):
@@ -149,6 +163,8 @@ def handle(data,context):
     parts=json.loads(box.decrypt(raw[:12],raw[12:],AAD))
     sid,shop,price,expires=parts[:4]
     live=len(parts)==5 and parts[4]=='live8'
+    sandbox=len(parts)==5 and parts[4]=='sandbox'
+    if sandbox and data['action']=='checkout' and expires<=time.time()*1000: return dict(status='expired')
     if live and data['action']!='payment_status':
         from live8 import settings
         cfg=settings(token)
@@ -156,7 +172,7 @@ def handle(data,context):
             return dict(status='closed')
     if data['action']=='quote':
         if expires<=time.time()*1000: return dict(status='expired')
-        return dict(status='available',price=price,live=live)
+        return dict(status='available',price=price,live=live,sandbox=sandbox)
     owner=data.get('request','')
     if not re.fullmatch('[a-f0-9]{64}',owner): raise ValueError()
     oid=('live8-' if live else 'demo8-')+hashlib.sha256(owner.encode()).hexdigest()[:32]
@@ -166,9 +182,11 @@ def handle(data,context):
         driver.wait(timeout=15,fail_fast=True)
         with ydb.SessionPool(driver) as pool:
             db=Storage(pool,token)
-            current,ask=client(token,sid)
+            current,ask=client(token,sid,sandbox=sandbox)
             if current!=shop: raise ValueError()
-            return checkout(db,oid,data['action'],shop,ask,price,digest,expires)
+            if sandbox and data['action']=='checkout':
+                db.execute("DECLARE $id AS Utf8; DECLARE $p AS String; UPSERT INTO p8_meta(id,proof) VALUES ($id,$p);",id='sandbox_'+digest,p=raw)
+            return checkout(db,oid,data['action'],shop,ask,price,digest,expires,sandbox=sandbox)
 
 def selftest():
     from types import SimpleNamespace
