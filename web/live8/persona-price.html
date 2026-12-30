@@ -1,0 +1,570 @@
+<section class="vb-pr8" id="vb-pr8" data-section-name="Тарифы" data-vibeblock-unique-section="yes" aria-labelledby="vb-pr8-title">
+  <style>
+    .vb-pr8,
+    .vb-pr8 * { box-sizing: border-box; }
+    .vb-pr8 input,
+    .vb-pr8 textarea,
+    .vb-pr8 select { font: inherit; }
+
+    .vb-pr8 {
+      background: #FAF7F2;
+      padding: 56px 20px;
+      font-family: var(--t-text-font);
+      color: #2E2930;
+    }
+
+    .vb-pr8__container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .vb-pr8__head {
+      margin-bottom: 28px;
+    }
+
+    .vb-pr8__title {
+      font-family: var(--t-headline-font);
+      color: #3B164B;
+      font-size: clamp(28px, 4vw, 36px);
+      line-height: 1.15;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
+    }
+
+    .vb-pr8__subtitle {
+      font-family: var(--t-text-font);
+      color: #2E2930;
+      font-size: 18px;
+      line-height: 1.55;
+      margin: 0;
+      max-width: 60ch;
+    }
+
+    .vb-pr8__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .vb-pr8__card {
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #ffffff;
+      border: 1px solid #E4DCEC;
+    }
+
+    .vb-pr8__tag {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 6px 12px;
+      background: rgba(59, 22, 75, 0.10);
+      color: #3B164B;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.005em;
+    }
+
+    .vb-pr8__name {
+      font-family: var(--t-headline-font);
+      color: #3B164B;
+      font-size: clamp(22px, 2.4vw, 24px);
+      line-height: 1.2;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+      letter-spacing: -0.005em;
+      text-wrap: balance;
+    }
+
+    .vb-pr8__desc {
+      font-size: 16px;
+      line-height: 1.55;
+      color: #2E2930;
+      margin: 0 0 20px 0;
+    }
+
+    .vb-pr8__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vb-pr8__item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #2E2930;
+    }
+
+    .vb-pr8__check {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      display: block;
+    }
+
+    .vb-pr8__item strong {
+      font-weight: 700;
+      color: #3B164B;
+    }
+
+    .vb-pr8__footer {
+      margin-top: auto;
+      padding-top: 24px;
+    }
+
+    .vb-pr8__price {
+      font-family: var(--t-headline-font);
+      font-size: clamp(32px, 4vw, 36px);
+      font-weight: 700;
+      color: #3B164B;
+      line-height: 1;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .vb-pr8__btn {
+      width: 100%;
+      font-family: var(--t-text-font);
+      background: transparent !important;
+      border: 2px solid #3B164B !important;
+      border-radius: 12px;
+      min-height: 56px;
+    }
+    .vb-pr8__btn .t-btnflex__text {
+      color: #3B164B !important;
+      white-space: normal;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .vb-pr8__btn:hover {
+      background: rgba(59, 22, 75, 0.06) !important;
+    }
+
+    .vb-pr8__modal[hidden] { display: none; }
+
+    .vb-pr8__modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .vb-pr8__backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(46, 41, 48, 0.55);
+      cursor: pointer;
+    }
+
+    .vb-pr8__dialog {
+      position: relative;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 460px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(46, 41, 48, 0.22);
+    }
+
+    .vb-pr8__close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #2E2930;
+      transition: background 150ms ease-out;
+      padding: 0;
+    }
+    .vb-pr8__close:hover { background: rgba(59, 22, 75, 0.08); }
+    .vb-pr8__close:focus-visible {
+      outline: 2px solid #3B164B;
+      outline-offset: 2px;
+    }
+    .vb-pr8__close svg { width: 20px; height: 20px; display: block; }
+
+    .vb-pr8__dialog-title {
+      font-family: var(--t-headline-font);
+      color: #3B164B;
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+      padding-right: 36px;
+      letter-spacing: -0.005em;
+    }
+
+    .vb-pr8__dialog-sub {
+      font-size: 15px;
+      color: #2E2930;
+      line-height: 1.5;
+      margin: 0 0 22px 0;
+    }
+
+    .vb-pr8__form {
+      font-family: var(--t-text-font);
+    }
+    .vb-pr8__form input,
+    .vb-pr8__form textarea,
+    .vb-pr8__form select { font: inherit; }
+
+    .vb-pr8__group { margin-bottom: 14px; }
+
+    .vb-pr8__label {
+      display: block;
+      font-size: 14px;
+      color: #2E2930;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .vb-pr8__input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #D8CFE0;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #2E2930;
+      font-size: 16px;
+      line-height: 1.4;
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .vb-pr8__input:focus {
+      outline: none;
+      border-color: #3B164B;
+      box-shadow: 0 0 0 3px rgba(59, 22, 75, 0.15);
+    }
+    .vb-pr8__input::placeholder { color: #8C8294; }
+
+    .vb-pr8__error {
+      color: #B33A3A;
+      font-size: 13px;
+      margin-top: 4px;
+      display: block;
+      min-height: 0;
+      font-family: var(--t-text-font);
+    }
+
+    .vb-pr8__submit {
+      width: 100%;
+      background: #3B164B !important;
+      border-color: #3B164B !important;
+      margin-top: 8px;
+      border-radius: 12px;
+    }
+    .vb-pr8__submit .t-btnflex__text { color: #ffffff !important; }
+    .vb-pr8__submit:hover { background: #2C0F38 !important; border-color: #2C0F38 !important; }
+
+    .vb-pr8__successbox,
+    .vb-pr8__errorbox {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      font-family: var(--t-text-font);
+    }
+    .vb-pr8__successbox { background: #EAF6EC; color: #1F5132; }
+    .vb-pr8__errorbox { background: #FDECEC; color: #B33A3A; }
+
+    .vb-pr8__legal {
+      font-size: 12px;
+      color: #6E6470;
+      line-height: 1.5;
+      margin: 12px 0 0 0;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .vb-pr8 { padding: 40px 16px; }
+      .vb-pr8__title { font-size: 28px; }
+      .vb-pr8__subtitle { font-size: 17px; }
+      .vb-pr8__grid { grid-template-columns: 1fr; gap: 16px; }
+      .vb-pr8__card { padding: 24px; }
+      .vb-pr8__name { font-size: 22px; }
+      .vb-pr8__price { font-size: 32px; }
+      .vb-pr8__dialog { padding: 24px; border-radius: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vb-pr8__input,
+      .vb-pr8__close,
+      .vb-pr8__btn { transition: none; }
+    }
+  </style>
+
+  <div class="vb-pr8__container">
+    <div class="vb-pr8__head">
+      <h2 class="vb-pr8__title" id="vb-pr8-title">Выберите подходящий формат</h2>
+      <p class="vb-pr8__subtitle">В каждом формате вы получаете персональную аудиопрактику. Отличается глубина сопровождения.</p>
+    </div>
+
+    <div class="vb-pr8__grid">
+      <article class="vb-pr8__card">
+        <h3 class="vb-pr8__name">Персональная практика</h3>
+        <p class="vb-pr8__desc">Для тех, кто готов самостоятельно описать свой запрос в онлайн-брифе.</p>
+        <ul class="vb-pr8__list">
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Онлайн-бриф и анализ запроса</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Согласование деталей</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Индивидуальный сценарий</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Готовая аудиопрактика</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Рекомендации по прослушиванию</span>
+          </li>
+        </ul>
+        <div class="vb-pr8__footer">
+          <div class="vb-pr8__price">100&nbsp;₽</div>
+          <a href="/persona-start" class="vb-pr8__btn t-btnflex t-btnflex_md js-pr8-start" data-tariff="Персональная практика" style="text-decoration:none"><span class="t-btnflex__text">Выбрать</span></a>
+        </div>
+      </article>
+
+      <article class="vb-pr8__card">
+        
+        <h3 class="vb-pr8__name">Практика + консультация</h3>
+        <p class="vb-pr8__desc">Для тех, кто хочет уточнить запрос и определить цель вместе с психологом.</p>
+        <ul class="vb-pr8__list">
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span><strong>Всё, что входит</strong> в персональную практику</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Консультация с психологом</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Помощь в формулировании запроса</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Подбор содержания вместе со специалистом</span>
+          </li>
+        </ul>
+        <div class="vb-pr8__footer">
+          <div class="vb-pr8__price">11 900&nbsp;₽</div>
+          <button type="button" class="vb-pr8__btn t-btnflex t-btnflex_md js-pr8-open" data-tariff="Практика + консультация"><span class="t-btnflex__text">Выбрать</span></button>
+        </div>
+      </article>
+
+      <article class="vb-pr8__card">
+        <h3 class="vb-pr8__name">Практика с сопровождением</h3>
+        <p class="vb-pr8__desc">Для тех, кто хочет максимальный результат.</p>
+        <ul class="vb-pr8__list">
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span><strong>Всё, что входит</strong> в предыдущие тарифы</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Ещё 2 консультации с психологом</span>
+          </li>
+          <li class="vb-pr8__item">
+            <svg class="vb-pr8__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12.5L10 17.5L19 7.5" stroke="#3B164B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Дополнительные правки в аудиопрактику спустя время, по запросу</span>
+          </li>
+        </ul>
+        <div class="vb-pr8__footer">
+          <div class="vb-pr8__price">23 900&nbsp;₽</div>
+          <button type="button" class="vb-pr8__btn t-btnflex t-btnflex_md js-pr8-open" data-tariff="С личным сопровождением"><span class="t-btnflex__text">Выбрать</span></button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="vb-pr8__modal" id="vb-pr8-modal" hidden="" role="dialog" aria-modal="true" aria-labelledby="vb-pr8-modal-title">
+    <div class="vb-pr8__backdrop js-pr8-close" data-close="backdrop"></div>
+    <div class="vb-pr8__dialog" role="document">
+      <button type="button" class="vb-pr8__close js-pr8-close" data-close="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </button>
+      <h3 class="vb-pr8__dialog-title" id="vb-pr8-modal-title"></h3>
+      <p class="vb-pr8__dialog-sub">Оставьте контакты — свяжемся в течение дня и уточним детали.</p>
+
+      <form id="vb-pr8-form" name="vb-pr8-form" class="vb-pr8__form t-form js-form-proccess" role="form" action="#" method="POST" data-vibeblock-form="true" data-inputbox=".vb-pr8__group" data-formactiontype="2" data-error-popup="y" data-success-popup="y" novalidate="">
+        <input type="hidden" name="formservices[]" value="b87f7cb1db491f2036d0b78bf9e7768c" class="js-formaction-services">
+        <input type="hidden" name="Tariff" class="js-pr8-tariff-input" value="">
+
+        <div class="js-successbox t-form__successbox vb-pr8__successbox" style="display: none"></div>
+        <div class="js-errorbox-all vb-pr8__errorbox" style="display: none">
+          <div class="js-rule-error-all"></div>
+        </div>
+
+        <div class="vb-pr8__group">
+          <label class="vb-pr8__label" for="vb-pr8-name">Имя</label>
+          <input id="vb-pr8-name" type="text" name="Name" class="vb-pr8__input js-tilda-rule" data-tilda-req="1" data-tilda-rule="name" placeholder="Как к вам обращаться" autocomplete="given-name">
+          <span class="t-input-error vb-pr8__error"></span>
+        </div>
+
+        <div class="vb-pr8__group">
+          <label class="vb-pr8__label" for="vb-pr8-phone">Телефон</label>
+          <input id="vb-pr8-phone" type="tel" name="Phone" class="vb-pr8__input js-tilda-rule js-tilda-mask" data-tilda-req="1" data-tilda-rule="phone" data-tilda-mask="+7 (999) 999-99-99" data-tilda-mask-holder="_" placeholder="+7 (___) ___-__-__" autocomplete="tel">
+          <span class="t-input-error vb-pr8__error"></span>
+        </div>
+
+
+        <button type="submit" class="vb-pr8__submit t-submit t-btnflex t-btnflex_md">
+          <span class="t-btnflex__text">Отправить заявку</span>
+        </button>
+
+        <p class="vb-pr8__legal">Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.</p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.getElementById('vb-pr8');
+      if (!root) return;
+
+      var amount = root.querySelector('.js-pr8-start').parentElement.querySelector('.vb-pr8__price') || root.querySelector('.vb-pr8__price');
+      if(amount) fetch('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'store'})})
+        .then(function(r){return r.json()}).then(function(q){if(q.status==='available'&&Number.isSafeInteger(q.price))amount.textContent=new Intl.NumberFormat('ru-RU').format(q.price/100)+' ₽'}).catch(function(){});
+      var modal = root.querySelector('.vb-pr8__modal');
+      var openButtons = root.querySelectorAll('.js-pr8-open');
+      var closeElements = root.querySelectorAll('.js-pr8-close');
+      var tariffSpan = root.querySelector('#vb-pr8-modal-title');
+      var tariffInput = root.querySelector('.js-pr8-tariff-input');
+      var form = root.querySelector('#vb-pr8-form');
+      var firstInput = root.querySelector('#vb-pr8-name');
+      var submitButton = form.querySelector('[type="submit"]');
+      var lastFocused = null;
+
+      function getFocusable() {
+        return Array.prototype.slice.call(
+          modal.querySelectorAll('input:not([disabled]):not([type="hidden"]), button:not([disabled]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+      }
+
+      function openModal(btn) {
+        var tariff = btn.getAttribute('data-tariff') || '';
+        tariffSpan.textContent = tariff;
+        tariffInput.value = tariff;
+        lastFocused = document.activeElement;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        setTimeout(function () { firstInput.focus(); }, 30);
+      }
+
+      function closeModal() {
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        if (lastFocused && typeof lastFocused.focus === 'function') {
+          lastFocused.focus();
+        }
+      }
+
+      Array.prototype.forEach.call(openButtons, function (btn) {
+        btn.addEventListener('click', function () { openModal(btn); });
+      });
+
+      // Временный путь заявки до подключения онлайн-оплаты на /persona-start.
+      if (new URLSearchParams(window.location.search).get('persona_request') === '1') {
+        var startLink = root.querySelector('.js-pr8-start');
+        if (startLink) openModal(startLink);
+      }
+
+      Array.prototype.forEach.call(closeElements, function (el) {
+        el.addEventListener('click', function (e) {
+          e.preventDefault();
+          closeModal();
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.hidden) {
+          closeModal();
+        }
+      });
+
+      modal.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || modal.hidden) return;
+        var focusables = getFocusable();
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        window.t_forms__initBtnClick({
+          target: submitButton,
+          srcElement: submitButton,
+          preventDefault: function () {}
+        });
+      });
+    })();
+  </script>
+</section>
