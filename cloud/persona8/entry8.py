@@ -6,6 +6,9 @@ def handler(event, context):
         return bridge(event,context)
     if isinstance(event,dict) and event.get('action')=='inspect_demo':
         return inspect_demo(event,context)
+    if isinstance(event,dict) and event.get('action')=='issue_payment':
+        from payment8 import issue
+        return issue(event,context)
     if event=={'action':'issue_preview'}:
         return {'ticket':ticket(context)}
     if event == {'action':'storage_test'}:
@@ -111,6 +114,9 @@ def bridge(event,context):
             if event.get('isBase64Encoded'): raw=base64.b64decode(raw,validate=True)
             if len(raw)>2900000: return reply(413,{})
             data=json.loads(raw)
+            if data.get('action') in ('quote','checkout','payment_status'):
+                from payment8 import handle
+                return reply(200,handle(data,context))
             if data.get('action')!='demo_submit': return reply(400,{})
             result=check_brief(data,context,True)
             return reply(200,result)
@@ -148,6 +154,13 @@ def check_brief(data,context,persist=False):
     if any(set(v)-{'text'} for v in fields.values()): raise ValueError()
     token=context.token['access_token']
     box,contact=key_boxes(token)
+    pilot=None
+    if persist and data.get('invite'):
+        import hashlib
+        from payment8 import handle
+        quote=handle(dict(action='quote',invite=data['invite']),context)
+        if quote.get('status')!='available' or quote['price']!=data.get('price') or consent.get('pilot') is not True: raise ValueError()
+        pilot=hashlib.sha256(bytes.fromhex(data['invite'])).hexdigest()
     oid='check-'+uuid.uuid4().hex
     if persist:
         import hashlib
@@ -169,7 +182,7 @@ def check_brief(data,context,persist=False):
             if persist:
                 prior=db.execute("DECLARE $id AS Utf8; SELECT status,last_save FROM p8_orders WHERE id=$id;",id=oid)[0].rows
                 if prior:
-                    if prior[0].status=='demo_saved' and prior[0].last_save==digest:
+                    if prior[0].status in ('demo_saved','pilot_ready','pilot_pending','pilot_paid','pilot_canceled') and prior[0].last_save==digest:
                         return dict(saved=True,id=oid,audio=len(clips))
                     return dict(saved=False,error='conflict')
                 slots={r.key_hash for r in db.execute("SELECT key_hash FROM p8_unique_keys WHERE kind='demo8'u;")[0].rows}
@@ -207,7 +220,12 @@ def check_brief(data,context,persist=False):
                     INNER JOIN p8_identities AS i ON o.id=i.oid WHERE o.id=$id;""",id=oid)[0].rows[0]
                 if read(box,'answers',row.payload)!=answers or read(contact,'identity',row.cipher)!=person: raise RuntimeError()
                 if persist:
-                    db.execute("DECLARE $id AS Utf8; UPDATE p8_orders SET status='demo_saved'u WHERE id=$id;",id=oid)
+                    if pilot:
+                        db.execute("""DECLARE $id AS Utf8; DECLARE $pilot AS Utf8; DECLARE $price AS Int64;
+                            UPDATE p8_orders SET status='pilot_ready'u,pilot=$pilot,price=$price WHERE id=$id;""",
+                            id=oid,pilot=pilot,price=quote['price'])
+                    else:
+                        db.execute("DECLARE $id AS Utf8; UPDATE p8_orders SET status='demo_saved'u WHERE id=$id;",id=oid)
                     kept=True
                     return dict(saved=True,id=oid,audio=len(keys))
             finally:
