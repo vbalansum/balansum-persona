@@ -1,5 +1,5 @@
 """Persona 8, invite-only YooKassa checkout."""
-import os, base64, hashlib, json, re, time, urllib.request, urllib.parse, uuid
+import hmac, os, base64, hashlib, json, re, time, urllib.request, urllib.parse, uuid
 
 DEFAULT_RUB = 100
 RETURN_URL = 'https://balansum.ru/persona-demo-8#p8return'
@@ -36,9 +36,33 @@ def client(token,secret_id):
 def amount(price):
     return {'value':f'{price//100}.{price%100:02d}','currency':'RUB'}
 
+def receipt_code(row):
+    return hmac.new(row.attempt.encode(),('p8-receipt-v1:'+row.id).encode(),'sha256').hexdigest()
+
+def receipt_status(data,token):
+    from live8 import connection, settings
+    oid,code=data.get('id',''),data.get('receipt','')
+    if not re.fullmatch('live8-[0-9a-f]{32}',oid) or not re.fullmatch('[0-9a-f]{64}',code):
+        raise ValueError()
+    with connection(token) as db:
+        rows=db.execute("""DECLARE $id AS Utf8;
+            SELECT id,attempt,status,started,price,pilot FROM p8_orders WHERE id=$id;""",id=oid)[0].rows
+        if not rows or not rows[0].attempt or not hmac.compare_digest(receipt_code(rows[0]),code):
+            raise ValueError()
+        row=rows[0]
+        if not row.started or time.time()*1000>row.started+86400000:
+            return dict(status='expired')
+        state=row.status
+        if state=='pilot_pending':
+            cfg=settings(token)
+            shop,ask=client(token,cfg['sid'])
+            if shop!=cfg['shop']: raise ValueError()
+            state=checkout(db,oid,'payment_status',shop,ask,row.price,row.pilot,row.started+7200000)['status']
+        return dict(status=state,id=oid,price=row.price)
+
 def create_body(row):
     return dict(amount=amount(row.price),capture=True,
-                confirmation=dict(type='redirect',return_url='https://balansum.ru/persona-start#p8return' if row.id.startswith('live8-') else RETURN_URL),
+                confirmation=dict(type='redirect',return_url='https://balansum.ru/persona-start?v=8.4#p8return='+row.id+'.'+receipt_code(row) if row.id.startswith('live8-') else RETURN_URL),
                 metadata=dict(order_id=row.id,attempt=row.attempt),
                 description='Персональная аудиопрактика')
 
@@ -115,6 +139,8 @@ def issue(data,context):
 
 def handle(data,context):
     from storage8 import Storage, DB, ENDPOINT, key_boxes, ydb
+    if data.get('action')=='payment_status' and 'receipt' in data:
+        return receipt_status(data,context.token['access_token'])
     invite=data.get('invite','')
     if not re.fullmatch('[0-9a-f]{100,400}',invite): raise ValueError()
     token=context.token['access_token']
