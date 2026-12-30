@@ -27,7 +27,10 @@ def client(token,secret_id):
             headers.update({'Content-Type':'application/json','Idempotence-Key':attempt})
         return request(API+path,headers,json.dumps(body).encode() if body is not None else None)
     me=ask('me')
-    if me.get('test') is not False or str(me.get('account_id'))!=shop: raise ValueError()
+    if me.get('test') is True: raise ValueError('TEST_STORE')
+    if me.get('test') is not False: raise ValueError('MODE_MISSING')
+    if 'account_id' not in me: raise ValueError('ACCOUNT_MISSING')
+    if str(me['account_id'])!=shop: raise ValueError('ACCOUNT_MISMATCH')
     return shop,ask
 
 def amount(price):
