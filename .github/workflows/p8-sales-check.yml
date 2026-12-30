@@ -53,7 +53,7 @@ jobs:
           except urllib.error.HTTPError as ex:
               import re
               message=ex.read().decode(errors='replace')
-              print('P8 SHOP',ex.code,re.findall(r'HTTP Error [0-9]{3}|[a-z]+8.py.{0,12}?[0-9]+|ValueError|KeyError|TimeoutError|URLError',message)[:15])
+              print('P8 SHOP',ex.code,re.findall(r'HTTP Error [0-9]{3}|[a-z]+8.py.{0,12}?[0-9]+|TEST_STORE|MODE_MISSING|ACCOUNT_MISSING|ACCOUNT_MISMATCH|ValueError|KeyError|TimeoutError|URLError',message)[:15])
           m=invoke({'action':'live_maintenance'})
           if 'checked' not in m: raise SystemExit('Maintenance failed')
           print('P8 VERIFIED: maintenance')
