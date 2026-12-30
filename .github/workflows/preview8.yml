@@ -2,7 +2,7 @@ name: Persona 8 isolated test
 on:
   push:
     branches: [persona8-yandex]
-    paths: ['web/persona8/**', 'tools/preview8.py', 'cloud/persona8/entry8.py', 'cloud/persona8/storage8.py', 'cloud/persona8/payment8.py', 'backend/**', '.github/workflows/preview8.yml']
+    paths: ['web/persona8/**', 'tools/preview8.py', 'cloud/persona8/entry8.py', 'cloud/persona8/storage8.py', 'cloud/persona8/payment8.py', 'cloud/persona8/live8.py', 'backend/**', '.github/workflows/preview8.yml']
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - run: python -m unittest discover -s backend -p 'test_*.py'
       - run: |
           printf 'ydb>=3,<4\ncryptography>=43,<47\n' > requirements.txt
-          zip -j preview.zip tools/preview8.py backend/rules_v2.py backend/questions_v2.json cloud/persona8/entry8.py cloud/persona8/storage8.py cloud/persona8/payment8.py requirements.txt
+          zip -j preview.zip tools/preview8.py backend/rules_v2.py backend/questions_v2.json cloud/persona8/entry8.py cloud/persona8/storage8.py cloud/persona8/payment8.py cloud/persona8/live8.py requirements.txt
       - uses: actions/upload-artifact@v4
         with:
           name: isolated-preview
