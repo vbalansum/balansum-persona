@@ -35,7 +35,7 @@ def amount(price):
 
 def create_body(row):
     return dict(amount=amount(row.price),capture=True,
-                confirmation=dict(type='redirect',return_url=RETURN_URL),
+                confirmation=dict(type='redirect',return_url='https://balansum.ru/persona-start#p8return' if row.id.startswith('live8-') else RETURN_URL),
                 metadata=dict(order_id=row.id,attempt=row.attempt),
                 description='Персональная аудиопрактика')
 
@@ -117,13 +117,20 @@ def handle(data,context):
     token=context.token['access_token']
     box,_=key_boxes(token)
     raw=bytes.fromhex(invite)
-    sid,shop,price,expires=json.loads(box.decrypt(raw[:12],raw[12:],AAD))
+    parts=json.loads(box.decrypt(raw[:12],raw[12:],AAD))
+    sid,shop,price,expires=parts[:4]
+    live=len(parts)==5 and parts[4]=='live8'
+    if live and data['action']!='payment_status':
+        from live8 import settings
+        cfg=settings(token)
+        if not cfg or not cfg['open'] or [cfg['sid'],cfg['shop'],cfg['price']]!=parts[:3]:
+            return dict(status='closed')
     if data['action']=='quote':
         if expires<=time.time()*1000: return dict(status='expired')
-        return dict(status='available',price=price)
+        return dict(status='available',price=price,live=live)
     owner=data.get('request','')
     if not re.fullmatch('[a-f0-9]{64}',owner): raise ValueError()
-    oid='demo8-'+hashlib.sha256(owner.encode()).hexdigest()[:32]
+    oid=('live8-' if live else 'demo8-')+hashlib.sha256(owner.encode()).hexdigest()[:32]
     if oid!=data.get('id'): raise ValueError()
     digest=hashlib.sha256(raw).hexdigest()
     with ydb.Driver(endpoint=ENDPOINT,database=DB,credentials=ydb.AccessTokenCredentials(token)) as driver:
