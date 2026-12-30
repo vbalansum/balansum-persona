@@ -74,7 +74,7 @@ def receipt_status(data,token):
 
 def create_body(row,*,sandbox=False):
     return dict(amount=amount(row.price),capture=True,
-                confirmation=dict(type='redirect',return_url='https://balansum.ru/persona-start?v=8.4#p8return='+row.id+'.'+receipt_code(row) if row.id.startswith('live8-') or sandbox else RETURN_URL),
+                confirmation=dict(type='redirect',return_url=('https://balansum.ru/persona-start?v=8.7'+('&sandbox=1' if sandbox else '')+'#p8return=')+row.id+'.'+receipt_code(row) if row.id.startswith('live8-') or sandbox else RETURN_URL),
                 metadata=dict(order_id=row.id,attempt=row.attempt),
                 description='Персональная аудиопрактика')
 
@@ -186,7 +186,10 @@ def handle(data,context):
             if current!=shop: raise ValueError()
             if sandbox and data['action']=='checkout':
                 db.execute("DECLARE $id AS Utf8; DECLARE $p AS String; UPSERT INTO p8_meta(id,proof) VALUES ($id,$p);",id='sandbox_'+digest,p=raw)
-            return checkout(db,oid,data['action'],shop,ask,price,digest,expires,sandbox=sandbox)
+            result=checkout(db,oid,data['action'],shop,ask,price,digest,expires,sandbox=sandbox)
+            if data['action']=='payment_status':
+                result.update(id=oid,price=price,sandbox=sandbox)
+            return result
 
 def selftest():
     from types import SimpleNamespace
