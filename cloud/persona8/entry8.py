@@ -14,6 +14,7 @@ def handler(event, context):
     if event == {'action':'storage_test'}:
         try:
             from storage8 import probe
+            storage_test(context.token['access_token'])
             return probe(context.token['access_token'])
         except Exception as exc:
             import traceback
@@ -270,3 +271,37 @@ def inspect_demo(event,context):
                     DELETE FROM p8_identities WHERE oid=$id;
                     DELETE FROM p8_orders WHERE id=$id;""",id=oid)
             return {'found':True,'audio':len(clips),'contact':bool(person['phone'])}
+
+def storage_test(token):
+    """Private test only. No HTTP call or merchant credentials."""
+    from payment8 import checkout, amount
+    from storage8 import Storage, DB, ENDPOINT, ydb
+    oid='probe-pay-'+uuid.uuid4().hex
+    invite=uuid.uuid4().hex
+    pid=str(uuid.uuid4())
+    now=int(time.time()*1000)
+    calls=[]
+    def mock(path,attempt=None,body=None):
+        calls.append(path)
+        if body:
+            assert body['amount']==amount(10000) and body['metadata']['attempt']==attempt
+            mock.meta=body['metadata']
+        return dict(id=pid,amount=amount(10000),metadata=mock.meta,recipient={'account_id':'1'},
+                    test=False,status='pending' if body else 'succeeded',paid=not bool(body))
+    with ydb.Driver(endpoint=ENDPOINT,database=DB,credentials=ydb.AccessTokenCredentials(token)) as driver:
+        driver.wait(timeout=15,fail_fast=True)
+        with ydb.SessionPool(driver) as pool:
+            db=Storage(pool,token)
+            try:
+                db.execute("""DECLARE $id AS Utf8; DECLARE $i AS Utf8; DECLARE $d AS Int64;
+                    INSERT INTO p8_orders(id,status,pilot,price,deadline)
+                    VALUES ($id,'pilot_ready'u,$i,10000,$d);""",id=oid,i=invite,d=now+60000)
+                for action,expected in [('checkout','pilot_pending'),('payment_status','pilot_paid'),('checkout','pilot_paid')]:
+                    result=checkout(db,oid,action,'1',mock,10000,invite,now+60000)
+                    if result['status']!=expected: raise ValueError()
+                if calls!=['payments','payments/'+pid]: raise ValueError()
+            finally:
+                db.execute("""DECLARE $id AS Utf8;
+                    DELETE FROM p8_unique_keys WHERE oid=$id;
+                    DELETE FROM p8_orders WHERE id=$id;""",id=oid)
+    return {'verified':True}
