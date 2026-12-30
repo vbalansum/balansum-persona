@@ -1,0 +1,24 @@
+name: Persona live price
+on:
+  push:
+    paths: ['.github/workflows/persona-live-price.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request as u,json
+          def call(**body):
+              req=u.Request('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',data=json.dumps(body).encode(),headers={'Origin':'https://balansum.ru','Content-Type':'text/plain'})
+              with u.urlopen(req,timeout=30) as response: return json.load(response)
+          s=call(action='store')
+          assert s['status']=='available'
+          q=call(action='quote',invite=s['invite'])
+          assert q['status']=='available' and q['live'] is True and q['sandbox'] is False
+          assert s['price']==q['price']==10000
+          print('LIVE 100 RUB VERIFIED')
+          PY
