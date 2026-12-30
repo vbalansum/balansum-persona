@@ -108,7 +108,7 @@ def ticket(context, supplied=None):
     return int(box.decrypt(raw[:12],raw[12:],aad))>time.time()
 
 def bridge(event,context):
-    headers={'Access-Control-Allow-Origin':'https://balansum.ru',
+    headers={'Access-Control-Allow-Origin':'https://balansum.ru','Access-Control-Allow-Credentials':'true',
              'Access-Control-Allow-Headers':'Content-Type,X-P8-Test',
              'Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store',
              'Content-Type':'application/json'}
@@ -124,9 +124,10 @@ def bridge(event,context):
             if event.get('isBase64Encoded'): raw=base64.b64decode(raw,validate=True)
             if len(raw)>2900000: return reply(413,{})
             data=json.loads(raw)
-            if data.get('action') in ('store','login','admin/list','admin/item','admin/audio'):
+            if data.get('action') in ('store','login','resume','logout','admin/list','admin/item','admin/audio'):
                 import live8
-                return reply(200,live8.live(data,context))
+                if data['action']=='store': return reply(200,live8.live(data,context))
+                return reply(200,live8.session(data,context,h.get('cookie',''),headers))
             if data.get('action') in ('quote','checkout','payment_status'):
                 from payment8 import handle
                 return reply(200,handle(data,context))
