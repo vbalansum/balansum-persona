@@ -46,6 +46,14 @@ jobs:
               request=http.Request('https://functions.yandexcloud.net/'+target+'?integration=raw', data=json.dumps(event).encode(),headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
               with http.urlopen(request,timeout=100) as resp:
                   return json.load(resp)
+          import urllib.error
+          try:
+              result=invoke({'action':'issue_payment','secret_id':'e6qj1tlenjt3g7m4gpf5','rub':100})
+              print('P8 SHOP', 'ok' if result.get('rub')==100 else 'unexpected')
+          except urllib.error.HTTPError as ex:
+              import re
+              message=ex.read().decode(errors='replace')
+              print('P8 SHOP',ex.code,re.findall(r'HTTP Error [0-9]{3}|[a-z]+8.py.{0,12}?[0-9]+|ValueError|KeyError|TimeoutError|URLError',message)[:15])
           m=invoke({'action':'live_maintenance'})
           if 'checked' not in m: raise SystemExit('Maintenance failed')
           print('P8 VERIFIED: maintenance')
