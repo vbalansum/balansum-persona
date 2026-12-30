@@ -1,9 +1,16 @@
-"""Private Persona 8 integration endpoint. Synthetic data only."""
+"""Private Persona 8 integration endpoint. HTTP actions are explicitly allowlisted."""
 import preview8
 
 def handler(event, context):
     if isinstance(event,dict) and 'httpMethod' in event:
         return bridge(event,context)
+    if isinstance(event,dict) and event.get('action')=='store_config':
+        import live8
+        return live8.configure(event,context)
+    if isinstance(event,dict) and (event.get('action')=='live_maintenance' or
+            (event.get('messages') and event['messages'][0].get('event_metadata',{}).get('event_type')=='yandex.cloud.events.serverless.triggers.TimerMessage')):
+        import live8
+        return live8.maintain(context)
     if isinstance(event,dict) and event.get('action')=='inspect_demo':
         return inspect_demo(event,context)
     if isinstance(event,dict) and event.get('action')=='issue_payment':
@@ -15,6 +22,8 @@ def handler(event, context):
         try:
             from storage8 import probe
             storage_test(context.token['access_token'])
+            import live8
+            live8.settings(context.token['access_token'])
             return probe(context.token['access_token'])
         except Exception as exc:
             import traceback
@@ -115,10 +124,19 @@ def bridge(event,context):
             if event.get('isBase64Encoded'): raw=base64.b64decode(raw,validate=True)
             if len(raw)>2900000: return reply(413,{})
             data=json.loads(raw)
+            if data.get('action') in ('store','login','admin/list','admin/item','admin/audio'):
+                import live8
+                return reply(200,live8.live(data,context))
             if data.get('action') in ('quote','checkout','payment_status'):
                 from payment8 import handle
                 return reply(200,handle(data,context))
-            if data.get('action')!='demo_submit': return reply(400,{})
+            if data.get('action')=='live_submit':
+                if not data.get('invite'): return reply(403,{})
+                import hashlib
+                ip=event.get('requestContext',{}).get('identity',{}).get('sourceIp','')
+                data.pop('_ip',None)
+                if ip: data['_ip']=hashlib.sha256(ip.encode()).hexdigest()
+            elif data.get('action')!='demo_submit': return reply(400,{})
             result=check_brief(data,context,True)
             return reply(200,result)
         except (ValueError,TypeError,KeyError,AttributeError): return reply(422,{'error':'invalid'})
@@ -155,18 +173,22 @@ def check_brief(data,context,persist=False):
     if any(set(v)-{'text'} for v in fields.values()): raise ValueError()
     token=context.token['access_token']
     box,contact=key_boxes(token)
+    live=data.get('action')=='live_submit'
+    ip=data.pop('_ip',None)
     pilot=None
     if persist and data.get('invite'):
         import hashlib
         from payment8 import handle
         quote=handle(dict(action='quote',invite=data['invite']),context)
+        if quote.get('live')!=live: raise ValueError()
+        if live and (consent.get('live') is not True or consent.get('demo') is not False): raise ValueError()
         if quote.get('status')!='available' or quote['price']!=data.get('price') or consent.get('pilot') is not True: raise ValueError()
         pilot=hashlib.sha256(bytes.fromhex(data['invite'])).hexdigest()
     oid='check-'+uuid.uuid4().hex
     if persist:
         import hashlib
-        if not re.fullmatch('[a-f0-9]{64}',data['request']) or consent.get('demo') is not True: raise ValueError()
-        oid='demo8-'+hashlib.sha256(data['request'].encode()).hexdigest()[:32]
+        if not re.fullmatch('[a-f0-9]{64}',data['request']) or (not live and consent.get('demo') is not True): raise ValueError()
+        oid=('live8-' if live else 'demo8-')+hashlib.sha256(data['request'].encode()).hexdigest()[:32]
         digest=hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
     def seal(key,label,value):
         iv=os.urandom(12)
@@ -186,16 +208,17 @@ def check_brief(data,context,persist=False):
                     if prior[0].status in ('demo_saved','pilot_ready','pilot_pending','pilot_paid','pilot_canceled') and prior[0].last_save==digest:
                         return dict(saved=True,id=oid,audio=len(clips))
                     return dict(saved=False,error='conflict')
-                slots={r.key_hash for r in db.execute("SELECT key_hash FROM p8_unique_keys WHERE kind='demo8'u;")[0].rows}
+                bucket=('live8-'+str(int(time.time())//900)+'-'+(ip or 'shared')) if live else 'demo8'
+                slots={r.key_hash for r in db.execute("DECLARE $b AS Utf8; SELECT key_hash FROM p8_unique_keys WHERE kind=$b;",b=bucket)[0].rows}
                 slot=next((str(i) for i in range(12) if str(i) not in slots),None)
                 if slot is None: return dict(saved=False,error='limit')
                 now=int(time.time()*1000)
-                db.execute("""DECLARE $slot AS Utf8; DECLARE $id AS Utf8; DECLARE $now AS Int64;
+                db.execute("""DECLARE $bucket AS Utf8; DECLARE $slot AS Utf8; DECLARE $id AS Utf8; DECLARE $now AS Int64;
                     DECLARE $until AS Int64; DECLARE $consent AS String; DECLARE $digest AS Utf8;
-                    INSERT INTO p8_unique_keys (kind,key_hash,oid) VALUES ('demo8'u,$slot,$id);
+                    INSERT INTO p8_unique_keys (kind,key_hash,oid) VALUES ($bucket,$slot,$id);
                     INSERT INTO p8_orders (id,status,created,deadline,revision,consent,last_save)
                     VALUES ($id,'draft'u,$now,$until,0,$consent,$digest);""",
-                    slot=slot,id=oid,now=now,until=now+86400000,digest=digest,consent=seal(box,'consent',json.dumps(consent).encode()))
+                    bucket=bucket,slot=slot,id=oid,now=now,until=now+86400000,digest=digest,consent=seal(box,'consent',json.dumps(consent).encode()))
             else: db.draft(oid,seal(box,'draft',b'{}'),seal(box,'consent',json.dumps(consent).encode()))
             try:
                 for field,c in clips.items():
@@ -210,7 +233,7 @@ def check_brief(data,context,persist=False):
                     fields.setdefault(field,{'text':''})['audio_id']=ready[field]
                 result=rules.review(data['choices'],fields,audio_consent=bool(ready),ready_audio=ready)
                 if not result['ready'] or set(ready)-set(result['fields']): raise ValueError()
-                answers=json.dumps({'fields':fields,'choices':data['choices'],'audio':ready}).encode()
+                answers=json.dumps({'fields':fields,'choices':data['choices'],'audio':ready,'manual':result.get('safety_review_required',False),'mime':{f:c['type'].split(';')[0].lower() for f,c in clips.items()}}).encode()
                 person=json.dumps(identity).encode()
                 db.execute("""DECLARE $id AS Utf8; DECLARE $answers AS String; DECLARE $person AS String;
                     UPDATE p8_orders SET payload=$answers WHERE id=$id;
