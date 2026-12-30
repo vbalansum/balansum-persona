@@ -4,6 +4,8 @@ import preview8
 def handler(event, context):
     if isinstance(event,dict) and 'httpMethod' in event:
         return bridge(event,context)
+    if isinstance(event,dict) and event.get('action')=='inspect_demo':
+        return inspect_demo(event,context)
     if event=={'action':'issue_preview'}:
         return {'ticket':ticket(context)}
     if event == {'action':'storage_test'}:
@@ -103,6 +105,19 @@ def bridge(event,context):
     if h.get('origin')!='https://balansum.ru': return reply(403,{})
     if event['httpMethod']=='OPTIONS': return reply(200,{})
     if event['httpMethod']!='POST': return reply(405,{})
+    if h.get('content-type','').split(';')[0].lower()=='text/plain':
+        try:
+            raw=event['body']
+            if event.get('isBase64Encoded'): raw=base64.b64decode(raw,validate=True)
+            if len(raw)>2900000: return reply(413,{})
+            data=json.loads(raw)
+            if data.get('action')!='demo_submit': return reply(400,{})
+            result=check_brief(data,context,True)
+            return reply(200,result)
+        except (ValueError,TypeError,KeyError,AttributeError): return reply(422,{'error':'invalid'})
+        except Exception as exc:
+            print('demo_submit',type(exc).__name__)
+            return reply(500,{'error':'storage'})
     try:
         cap=h.get('x-p8-test','')
         if not re.fullmatch('[a-f0-9]{76}',cap) or not ticket(context,cap): return reply(403,{})
@@ -117,7 +132,7 @@ def bridge(event,context):
     except (ValueError,TypeError,KeyError,AttributeError): return reply(422,{'error':'invalid'})
     except Exception: return reply(500,{'error':'storage'})
 
-def check_brief(data,context):
+def check_brief(data,context,persist=False):
     from storage8 import Storage, DB, ENDPOINT, key_boxes, ydb
     import rules_v2 as rules
     consent=data['consent']
@@ -134,6 +149,11 @@ def check_brief(data,context):
     token=context.token['access_token']
     box,contact=key_boxes(token)
     oid='check-'+uuid.uuid4().hex
+    if persist:
+        import hashlib
+        if not re.fullmatch('[a-f0-9]{64}',data['request']) or consent.get('demo') is not True: raise ValueError()
+        oid='demo8-'+hashlib.sha256(data['request'].encode()).hexdigest()[:32]
+        digest=hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
     def seal(key,label,value):
         iv=os.urandom(12)
         return iv+key.encrypt(iv,value,(oid+':'+label).encode())
@@ -145,7 +165,24 @@ def check_brief(data,context):
             db=Storage(pool,token)
             keys=[]
             ready={}
-            db.draft(oid,seal(box,'draft',b'{}'),seal(box,'consent',json.dumps(consent).encode()))
+            kept=False
+            if persist:
+                prior=db.execute("DECLARE $id AS Utf8; SELECT status,last_save FROM p8_orders WHERE id=$id;",id=oid)[0].rows
+                if prior:
+                    if prior[0].status=='demo_saved' and prior[0].last_save==digest:
+                        return dict(saved=True,id=oid,audio=len(clips))
+                    return dict(saved=False,error='conflict')
+                slots={r.key_hash for r in db.execute("SELECT key_hash FROM p8_unique_keys WHERE kind='demo8'u;")[0].rows}
+                slot=next((str(i) for i in range(12) if str(i) not in slots),None)
+                if slot is None: return dict(saved=False,error='limit')
+                now=int(time.time()*1000)
+                db.execute("""DECLARE $slot AS Utf8; DECLARE $id AS Utf8; DECLARE $now AS Int64;
+                    DECLARE $until AS Int64; DECLARE $consent AS String; DECLARE $digest AS Utf8;
+                    INSERT INTO p8_unique_keys (kind,key_hash,oid) VALUES ('demo8'u,$slot,$id);
+                    INSERT INTO p8_orders (id,status,created,deadline,revision,consent,last_save)
+                    VALUES ($id,'draft'u,$now,$until,0,$consent,$digest);""",
+                    slot=slot,id=oid,now=now,until=now+86400000,digest=digest,consent=seal(box,'consent',json.dumps(consent).encode()))
+            else: db.draft(oid,seal(box,'draft',b'{}'),seal(box,'consent',json.dumps(consent).encode()))
             try:
                 for field,c in clips.items():
                     if not re.fullmatch('[a-zA-Z0-9_]{1,60}',field) or not 1<=c['seconds']<=180: raise ValueError()
@@ -169,10 +206,49 @@ def check_brief(data,context):
                     SELECT o.payload AS payload,i.cipher AS cipher FROM p8_orders AS o
                     INNER JOIN p8_identities AS i ON o.id=i.oid WHERE o.id=$id;""",id=oid)[0].rows[0]
                 if read(box,'answers',row.payload)!=answers or read(contact,'identity',row.cipher)!=person: raise RuntimeError()
+                if persist:
+                    db.execute("DECLARE $id AS Utf8; UPDATE p8_orders SET status='demo_saved'u WHERE id=$id;",id=oid)
+                    kept=True
+                    return dict(saved=True,id=oid,audio=len(keys))
             finally:
-                for key in keys: db.obj('DELETE',key)
-                db.execute("""DECLARE $id AS Utf8;
+                if not kept:
+                    for key in keys: db.obj('DELETE',key)
+                    db.execute("""DECLARE $id AS Utf8;
+                    DELETE FROM p8_unique_keys WHERE kind=\u0027demo8\u0027u AND oid=$id;
                     DELETE FROM p8_clips WHERE oid=$id;
                     DELETE FROM p8_identities WHERE oid=$id;
                     DELETE FROM p8_orders WHERE id=$id;""",id=oid)
             return {'verified':True,'audio':len(keys),'cleaned':True}
+
+def inspect_demo(event,context):
+    from storage8 import Storage, DB, ENDPOINT, key_boxes, ydb
+    oid=event.get('id','')
+    if not re.fullmatch('demo8-[a-f0-9]{32}',oid): return {'error':'invalid'}
+    token=context.token['access_token']
+    box,contact=key_boxes(token)
+    def decode(key,label,value):
+        return key.decrypt(value[:12],value[12:],(oid+':'+label).encode())
+    with ydb.Driver(endpoint=ENDPOINT,database=DB,credentials=ydb.AccessTokenCredentials(token)) as driver:
+        driver.wait(timeout=15,fail_fast=True)
+        with ydb.SessionPool(driver) as pool:
+            db=Storage(pool,token)
+            rows=db.execute("""DECLARE $id AS Utf8;
+                SELECT o.payload AS payload,i.cipher AS cipher FROM p8_orders AS o
+                INNER JOIN p8_identities AS i ON o.id=i.oid
+                WHERE o.id=$id AND o.status='demo_saved'u;""",id=oid)[0].rows
+            if not rows: return {'found':False}
+            row=rows[0]
+            fields=json.loads(decode(box,'answers',row.payload))
+            person=json.loads(decode(contact,'identity',row.cipher))
+            clips=db.execute("DECLARE $id AS Utf8; SELECT field_id,object_key FROM p8_clips WHERE oid=$id;",id=oid)[0].rows
+            if set(fields['audio'])!={c.field_id for c in clips}: raise ValueError()
+            for c in clips:
+                if not decode(box,'clip:'+c.field_id,db.read_clip(oid,c.field_id)): raise ValueError()
+            if event.get('remove') is True:
+                for c in clips: db.obj('DELETE',c.object_key)
+                db.execute("""DECLARE $id AS Utf8;
+                    DELETE FROM p8_unique_keys WHERE kind='demo8'u AND oid=$id;
+                    DELETE FROM p8_clips WHERE oid=$id;
+                    DELETE FROM p8_identities WHERE oid=$id;
+                    DELETE FROM p8_orders WHERE id=$id;""",id=oid)
+            return {'found':True,'audio':len(clips),'contact':bool(person['phone'])}
