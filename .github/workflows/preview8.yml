@@ -132,3 +132,21 @@ jobs:
           body['consent']['audio']=False
           if post()['statusCode']!=422: raise SystemExit('Audio consent missing')
           print('P8 VERIFIED: Tilda payload, audio, contacts, cleanup, access')
+          import secrets
+          body.update(action='demo_submit',request=secrets.token_hex(32))
+          body['consent'].update(audio=True,demo=True)
+          def gateway():
+              req=http.Request('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check', data=json.dumps(body).encode(),headers={'Origin':'https://balansum.ru','Content-Type':'text/plain;charset=UTF-8'})
+              with http.urlopen(req,timeout=60) as response:
+                  if response.headers.get('Access-Control-Allow-Origin')!='https://balansum.ru': raise SystemExit('Origin failed')
+                  return json.load(response)
+          saved=gateway()
+          if saved.get('saved') is not True: raise SystemExit('Save failed '+saved.get('error',''))
+          lookup=dict(action='inspect_demo',id=saved['id'])
+          try:
+              check(gateway(),saved)
+              check(invoke(lookup),dict(found=True,audio=1,contact=True))
+          finally:
+              check(invoke(dict(lookup,remove=True)),dict(found=True,audio=1,contact=True))
+          check(invoke(lookup),dict(found=False))
+          print('P8 VERIFIED: gateway POST, persisted WAV and contacts, retry, cleanup')
