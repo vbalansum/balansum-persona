@@ -65,3 +65,10 @@ jobs:
               with u.urlopen(u.Request('https://balansum.ru/'+path,headers={'User-Agent':'Balansum-Publication-Check/1.0','Accept':'text/html'}),timeout=15) as page:
                   if marker not in page.read().decode(): raise SystemExit('Page failed '+path)
               print('P8 VERIFIED: '+path)
+          import re
+          for suffix in ('','?v=8.2'):
+              req=u.Request('https://balansum.ru/persona-start'+suffix,headers={'User-Agent':'Balansum-Publication-Check/1.0','Accept':'text/html'})
+              with u.urlopen(req,timeout=20) as res: html=res.read().decode()
+              if 'connect-src https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net' not in html: raise SystemExit('Missing connect-src')
+              if "var invited=Boolean(url)" not in html: raise SystemExit('Legacy handler')
+              print('P8 VERIFIED: updated CSP and route',suffix)
