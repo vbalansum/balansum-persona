@@ -1,0 +1,19 @@
+name: P8 network
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['.github/workflows/p8-network.yml']
+permissions: {}
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          import urllib.request as u, urllib.error as e
+          for method in ('OPTIONS','POST'):
+              headers={'Origin':'https://balansum.ru'}
+              if method=='OPTIONS': headers.update({'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-p8-test'})
+              try: r=u.urlopen(u.Request('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',headers=headers,method=method,data=b'{}' if method=='POST' else None),timeout=15)
+              except e.HTTPError as err: r=err
+              print('NETWORK',method,r.status,[(k,v) for k,v in r.headers.items() if k.lower().startswith('access-control')])
