@@ -25,13 +25,15 @@ jobs:
           seen={}
           msgs=[]
           mod.telegram_send=lambda token,text:msgs.append(text)
-          order=N(id='live8-'+'a'*32,paid_at=1800000000000,price=890000)
+          mod.key_boxes=lambda token:(None,N(decrypt=lambda iv,data,aad:b'{"name":"Test User","phone":"+70000000000","contact":"private"}' if aad==(order.id+':identity').encode() else b'{}'))
+          order=N(created=1799996400000,id='live8-'+'a'*32,paid_at=1800000000000,price=890000)
           class Mock:
               def execute(self,q,**kw):
                   k=kw.get('k','test-v1')
                   rows=[]
                   if 'SELECT proof' in q: rows=[N(proof=b'1799999999999')]
                   elif 'FROM p8_orders' in q: rows=[order]
+                  elif 'FROM p8_identities' in q: rows=[N(cipher=b'x'*32)]
                   elif 'FROM p8_clips' in q: rows=[1,2]
                   elif 'INSERT INTO' in q:
                       if k in seen: raise ValueError()
@@ -43,6 +45,8 @@ jobs:
               out=mod.notify_paid(Mock(),None,order.paid_at+1000*i)
               assert out['test_confirmed'] and out['sent']==1-i
           assert len(msgs)==2 and '8 900' in msgs[1] and order.id in msgs[1] and 'ответов — 2' in msgs[1]
+          assert 'Test User' in msgs[1] and '+70000000000' in msgs[1] and 'private' not in msgs[1]
+          assert '15.01.2027 10:00 МСК' in msgs[1] and '11:00' not in msgs[1]
       - name: Check maintenance and Telegram acknowledgement
         shell: python
         run: |
