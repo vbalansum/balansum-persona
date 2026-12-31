@@ -1,0 +1,78 @@
+name: Persona Telegram delivery check
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['.github/workflows/persona-telegram-check.yml']
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify message and repeated run with synthetic order
+        shell: python
+        run: |
+          import sys,types,os,re
+          sys.path.insert(0,'cloud/persona8')
+          sys.modules['storage8']=types.SimpleNamespace(Storage=None, DB=None, ENDPOINT=None, key_boxes=None, ydb=None)
+          import live8 as mod
+          from types import SimpleNamespace as N
+          seen={}
+          msgs=[]
+          mod.telegram_send=lambda token,text:msgs.append(text)
+          order=N(id='live8-'+'a'*32,paid_at=1800000000000,price=890000)
+          class Mock:
+              def execute(self,q,**kw):
+                  k=kw.get('k','test-v1')
+                  rows=[]
+                  if 'SELECT proof' in q: rows=[N(proof=b'1799999999999')]
+                  elif 'FROM p8_orders' in q: rows=[order]
+                  elif 'FROM p8_clips' in q: rows=[1,2]
+                  elif 'INSERT INTO' in q:
+                      if k in seen: raise ValueError()
+                      seen[k]=kw['v']
+                  elif 'UPDATE p8_unique_keys' in q: seen[k]='sent'
+                  elif 'SELECT oid' in q and k in seen: rows=[N(oid=seen[k])]
+                  return [N(rows=rows)]
+          for i in range(2):
+              out=mod.notify_paid(Mock(),None,order.paid_at+1000*i)
+              assert out['test_confirmed'] and out['sent']==1-i
+          assert len(msgs)==2 and '8 900' in msgs[1] and order.id in msgs[1] and 'ответов — 2' in msgs[1]
+      - name: Check maintenance and Telegram acknowledgement
+        shell: python
+        run: |
+          import os, json, base64, urllib.request as http, urllib.parse as url
+          def query(endpoint, token=None, data=None):
+              req = http.Request(endpoint, data=url.urlencode(data).encode() if data else None)
+              if token:
+                  req.add_header('Authorization', 'Bearer '+token)
+              with http.urlopen(req,timeout=20) as res:
+                  return json.load(res)
+          env = os.environ
+          oidc = query(env['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=https%3A%2F%2Fgithub.com%2Fvbalansum',env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+          sub = json.loads(base64.urlsafe_b64decode(oidc.split('.')[1]+'==='))['sub']
+          print('GitHub subject:',sub,flush=True)
+          if sub != 'repo:vbalansum@361904536/balansum-persona@1516487775:ref:refs/heads/persona8-yandex':
+              raise SystemExit('Unexpected OIDC subject')
+          iam = query('https://auth.yandex.cloud/oauth/token', data=dict(
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              audience='ajero87h3qk5uq8cuqgf',
+              requested_token_type='urn:ietf:params:oauth:token-type:access_token',
+              subject_token_type='urn:ietf:params:oauth:token-type:id_token',
+              subject_token=oidc))['access_token']
+          print('::add-mask::'+iam,flush=True)
+          f = query('https://serverless-functions.api.cloud.yandex.net/functions/v1/functions/d4eof4jtrcjth4veiumr',iam)
+          if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
+              raise SystemExit('Wrong function')
+          print('Verified:',f['name'])
+          body=json.dumps({'action':'live_maintenance'}).encode()
+          req=http.Request('https://functions.yandexcloud.net/d4eof4jtrcjth4veiumr?integration=raw',data=body,headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
+          with http.urlopen(req,timeout=85) as res: result=json.load(res)
+          tg=result.get('telegram',{})
+          print('P8 TELEGRAM',tg.get('test_confirmed'),tg.get('error'),tg.get('http'))
+          assert tg.get('test_confirmed') is True
