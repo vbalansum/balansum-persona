@@ -136,7 +136,8 @@ def bridge(event,context):
             if len(raw)>2900000: return reply(413,{})
             data=json.loads(raw)
             if data.get('action')=='lead8' and len(raw)<2048:
-                return reply(200,lead8(data,context))
+                ip=event.get('requestContext',{}).get('identity',{}).get('sourceIp','')
+                return reply(200,lead8(data,context,ip or 'shared'))
             if data.get('action')=='metrics8':
                 return reply(200,track8(data,context))
             if data.get('action')=='admin/analytics':
@@ -447,7 +448,7 @@ def daily8(context):
 
 LEAD_PLANS={2:'Практика + консультация',3:'С личным сопровождением'}
 
-def lead8(data,context):
+def lead8(data,context,source=None):
     import live8
     plan=data['plan']
     name=' '.join(data['name'].split())
@@ -462,6 +463,14 @@ def lead8(data,context):
     stamp=dt.datetime.fromtimestamp(now/1000,MSK).strftime('%d.%m.%Y · %H:%M МСК')
     text=f'🔔 Новая заявка · Тариф {plan}\n{LEAD_PLANS[plan]}\n\nИмя: {name}\nТелефон: +7{phone[1:]}\n{stamp}\n№ {rid[:10]}'
     with live8.connection(token) as db:
+        if source:
+            import hashlib
+            bucket='lead-limit-'+str(now//900000)+'-'+hashlib.sha256(source.encode()).hexdigest()
+            slots={r.key_hash:r.oid for r in db.execute("DECLARE $b AS Utf8; SELECT key_hash,oid FROM p8_unique_keys WHERE kind=$b;",b=bucket)[0].rows}
+            if rid not in slots.values():
+                slot=next((str(i) for i in range(12) if str(i) not in slots),None)
+                if slot is None: return dict(ok=False,error='limit')
+                db.execute("DECLARE $b AS Utf8; DECLARE $s AS Utf8; DECLARE $r AS Utf8; INSERT INTO p8_unique_keys(kind,key_hash,oid) VALUES ($b,$s,$r);",b=bucket,s=slot,r=rid)
         iv=os.urandom(12)
         proof=iv+live8.key_boxes(token)[1].encrypt(iv,text.encode(),key.encode())
         try:
