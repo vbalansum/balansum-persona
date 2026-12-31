@@ -568,3 +568,33 @@
     })();
   </script>
 </section>
+<script>
+(function(){
+if(location.origin!=='https://balansum.ru'||!/^\/persona(?:-start)?\/?$/.test(location.pathname)||/^#(?:admin|studio-preview|p8return|sandbox8|pilot|site-test)/.test(location.hash)||new URLSearchParams(location.search).has('sandbox')||navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return
+const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+let memory=null
+function metric(event,pos=0){
+ try{
+ const now=Date.now(),q=new URLSearchParams(location.search),key='balansum.persona.stats.v1'
+ let x=memory
+ try{x=JSON.parse(localStorage.getItem(key))||memory}catch{}
+ if(!x||!x.visitor||now-x.time>1800000){
+ const host=document.referrer?new URL(document.referrer).hostname:''
+ const clean=v=>/^[a-z0-9_-]{1,48}$/i.test(v||'')&&!/\d{7}/.test(v)?v.toLowerCase():''
+ const from=clean(q.get('utm_source'))||(/(^|\.)(t\.me|telegram\.org)$/.test(host)?'telegram':/instagram\./.test(host)?'instagram':/google\.|yandex\.|ya\.ru/.test(host)?'search':/vk\.(com|ru)/.test(host)?'vk':host&&host!==location.hostname?'referral':'direct')
+ x={visitor:x?.visitor||id(),visit:id(),repeat:!!x?.visitor,source:from,campaign:clean(q.get('utm_campaign'))||'none'}
+ }
+ x.time=now;memory=x
+ try{localStorage.setItem(key,JSON.stringify(x))}catch{}
+ const {visitor,visit,source,campaign,repeat}=x
+ fetch('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'metrics8',visitor,visit,event,source,campaign,repeat,pos}),credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{})
+ }catch{}
+}
+window.p8Metric=metric
+metric(location.pathname.includes('-start')?'order':'landing')
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#vb-pr8 [data-tariff]')
+ if(b){const i=Array.from(document.querySelectorAll('#vb-pr8 [data-tariff]')).indexOf(b);if(i>=0&&i<3)metric('plan'+(i+1))}
+},true)
+})()
+</script>
