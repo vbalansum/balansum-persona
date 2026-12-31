@@ -10,7 +10,16 @@ def handler(event, context):
     if isinstance(event,dict) and (event.get('action')=='live_maintenance' or
             (event.get('messages') and event['messages'][0].get('event_metadata',{}).get('event_type')=='yandex.cloud.events.serverless.triggers.TimerMessage')):
         import live8
-        return live8.maintain(context)
+        result=live8.maintain(context)
+        try: result['daily']=daily8(context)
+        except Exception as exc: print('Daily report',type(exc).__name__)
+        return result
+    if isinstance(event,dict) and event.get('action')=='analytics_check':
+        import live8
+        with live8.connection(context.token['access_token']) as db:
+            if not db.execute("SELECT proof FROM p8_meta WHERE id='pv_since_v1'u;")[0].rows:
+                db.execute("DECLARE $p AS String; INSERT INTO p8_meta(id,proof) VALUES ('pv_since_v1'u,$p);",p=dt.datetime.now(MSK).date().isoformat().encode())
+            return dict(ok=len(report8(db,'7')['daily'])==7)
     if isinstance(event,dict) and event.get('action')=='inspect_demo':
         return inspect_demo(event,context)
     if isinstance(event,dict) and event.get('action')=='issue_payment':
@@ -124,6 +133,14 @@ def bridge(event,context):
             if event.get('isBase64Encoded'): raw=base64.b64decode(raw,validate=True)
             if len(raw)>2900000: return reply(413,{})
             data=json.loads(raw)
+            if data.get('action')=='metrics8':
+                return reply(200,track8(data,context))
+            if data.get('action')=='admin/analytics':
+                import live8
+                auth=live8.session({'action':'login','key':data['key']} if data.get('key') else {'action':'resume'},context,h.get('cookie',''),headers)
+                if auth.get('ok') is not True: return reply(200,{'error':'denied'})
+                with live8.connection(context.token['access_token']) as db:
+                    return reply(200,report8(db,data['period']))
             if data.get('action') in ('store','login','resume','logout','admin/list','admin/item','admin/audio'):
                 import live8
                 if data['action']=='store': return reply(200,live8.live(data,context))
@@ -329,3 +346,97 @@ def storage_test(token):
                     DELETE FROM p8_unique_keys WHERE oid=$id;
                     DELETE FROM p8_orders WHERE id=$id;""",id=oid)
     return {'verified':True}
+
+# Persona traffic. No raw URLs, form contents, order identifiers or IPs.
+import datetime as dt
+from collections import Counter
+MSK=dt.timezone(dt.timedelta(hours=3))
+PFX='pv1/'
+def track8(data,context):
+    import live8
+    if set(data)!={'action','visitor','visit','event','source','campaign','repeat','pos'}: raise ValueError()
+    v,s,e=data['visitor'],data['visit'],data['event']
+    if not all(re.fullmatch('[a-f0-9]{32}',x) for x in (v,s)): raise ValueError()
+    if not re.fullmatch(r'landing|order|plan[123]|step[1-6]|finish|pay|q[1-6]',e): raise ValueError()
+    if type(data['repeat']) is not bool: raise ValueError()
+    for k in ('campaign','source'):
+        if not re.fullmatch('[a-z0-9_-]{1,48}',data[k]): raise ValueError()
+    if type(data['pos'])!=int or not 0<=data['pos']<=100: raise ValueError()
+    day=dt.datetime.now(MSK).date().isoformat()
+    key=PFX+day+'/'+v+'/'+s+'/'+e
+    body=json.dumps([data['source'],data['campaign'],data['repeat'],int(time.time()*1000),data['pos']]).encode()
+    with live8.connection(context.token['access_token']) as db:
+        db.execute('DECLARE $i AS Utf8; DECLARE $p AS String; UPSERT INTO p8_meta(id,proof) VALUES ($i,$p);',i=key,p=body)
+    return {'ok':True}
+
+def report8(db,period):
+    now=dt.datetime.now(MSK)
+    days={'today':1,'yesterday':1,'7':7,'30':30}[period]
+    end=now.date()+dt.timedelta(days=int(period!='yesterday'))
+    start=end-dt.timedelta(days=days)
+    def ms(d): return int(dt.datetime.combine(d,dt.time(),tzinfo=MSK).timestamp()*1000)
+    byday={(start+dt.timedelta(days=i)).isoformat():dict(visitors=set(),orders=0,rub=0) for i in range(days)}
+    visits={}; visitors=set(); returning=set(); events={}; sources=Counter(); campaigns=Counter()
+    cursor=PFX+start.isoformat()
+    while True:
+        rows=db.execute("""DECLARE $lo AS Utf8; DECLARE $hi AS Utf8;
+            SELECT id,proof FROM p8_meta WHERE id>$lo AND id<$hi ORDER BY id LIMIT 500;""",
+            lo=cursor,hi=PFX+end.isoformat())[0].rows
+        for row in rows:
+            cursor=row.id
+            _,day,v,s,e=cursor.split('/')
+            source,campaign,rep,stamp,pos=json.loads(row.proof)
+            visitors.add(v); byday[day]['visitors'].add(v)
+            if rep: returning.add(v)
+            key=(v,s)
+            if key not in visits:
+                sources[source]+=1
+                if campaign!='none': campaigns[campaign]+=1
+            visits.setdefault(key,{})[e]=stamp
+            if e.startswith('q'): visits[key]['pos'+e[1]]=pos
+            events.setdefault(e,set()).add(v)
+        if len(rows)<500: break
+    paid=db.execute("""DECLARE $lo AS Int64; DECLARE $hi AS Int64;
+        SELECT paid_at,price FROM p8_orders WHERE status='pilot_paid'u AND StartsWith(id,'live8-'u)
+        AND provider IS NOT NULL AND paid_at>=$lo AND paid_at<$hi;""",lo=ms(start),hi=ms(end))[0].rows
+    for row in paid:
+        d=byday[dt.datetime.fromtimestamp(row.paid_at/1000,MSK).date().isoformat()]
+        d['orders']+=1; d['rub']+=row.price//100
+    stops=Counter()
+    for ev in visits.values():
+        steps=[k for k in ev if k.startswith('step')]
+        if steps and 'finish' not in ev:
+            last=max(steps,key=lambda k:max(ev[k],ev.get('q'+k[-1],0)))
+            pos=ev.get('pos'+last[-1])
+            stops[last[-1]+(' · вопрос '+str(pos) if pos else '')]+=1
+    for d in byday.values(): d['visitors']=len(d['visitors'])
+    return dict(start=start.isoformat(),end=(end-dt.timedelta(days=1)).isoformat(),visitors=len(visitors),
+        visits=len(visits),repeat=len(returning),orders=len(paid),rub=sum(d['rub'] for d in byday.values()),
+        events={e:len(v) for e,v in events.items()},sources=sources.most_common(15),campaigns=campaigns.most_common(15),
+        stops=stops.most_common(),daily=byday)
+
+def daily8(context):
+    import live8
+    now=dt.datetime.now(MSK)
+    if now.hour<9: return 'early'
+    token=context.token['access_token']
+    with live8.connection(token) as db:
+        day=(now.date()-dt.timedelta(days=1)).isoformat()
+        key='daily8-'+day
+        prev=db.execute("DECLARE $k AS Utf8; SELECT oid FROM p8_unique_keys WHERE kind='tg8'u AND key_hash=$k;",k=key)[0].rows
+        if prev and prev[0].oid=='sent': return 'sent'
+        start=db.execute("SELECT proof FROM p8_meta WHERE id='pv_since_v1'u;")[0].rows
+        if not start or start[0].proof.decode()>day: return 'waiting'
+        r=report8(db,'yesterday')
+        e=Counter(r['events'])
+        def top(k): return ', '.join(f'{a} — {b}' for a,b in r[k][:5]) or '—'
+        rate=f"{100*r['orders']/r['visitors']:.1f}" if r['visitors'] else '—'
+        text=(f"📊 БалансУм · {day} МСК\nПосетители — {r['visitors']} · повторные — {r['repeat']}\nВизиты — {r['visits']}\n"
+              f"Тарифы 1 / 2 / 3 — {e['plan1']} / {e['plan2']} / {e['plan3']}\nБриф начали — {e['step1']} · отправили — {e['finish']}\n"
+              f"Перешли к оплате — {e['pay']}\nОплачено заказов — {r['orders']}\nВыручка — {r['rub']:,} ₽\nЗаказов на 100 посетителей — {rate}\n"
+              f"Источники визитов — {top('sources')}\nКампании — {top('campaigns')}\nНезавершённые визиты по шагам — {top('stops')}")
+        sent=live8.telegram_once(db,token,key,text,int(now.timestamp()*1000))
+        if sent:
+            db.execute("DECLARE $lo AS Utf8; DECLARE $hi AS Utf8; DELETE FROM p8_meta WHERE id>=$lo AND id<$hi;",
+                lo=PFX,hi=PFX+(now.date()-dt.timedelta(days=31)).isoformat())
+        return 'sent' if sent else 'busy'
