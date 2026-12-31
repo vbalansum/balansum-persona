@@ -112,13 +112,26 @@ def live(data,context,*,authenticated=None):
     if data['action']=='login': return {'ok':True}
     with connection(token) as db:
         if data['action']=='admin/list':
-            rows=db.execute("""SELECT id,price,paid_at FROM p8_orders WHERE status='pilot_paid'u
-                AND StartsWith(id,'live8-'u) ORDER BY paid_at DESC LIMIT 100;""")[0].rows
-            return {'rows':[dict(id=r.id,price=r.price,created=r.paid_at,status='paid') for r in rows]}
+            rows=db.execute("""SELECT o.id AS id,o.price AS price,o.created AS created,i.cipher AS cipher
+                FROM p8_orders AS o LEFT JOIN p8_identities AS i ON o.id=i.oid
+                WHERE o.status='pilot_paid'u AND StartsWith(o.id,'live8-'u)
+                ORDER BY o.paid_at DESC LIMIT 100;""")[0].rows
+            contact=key_boxes(token)[1] if rows else None
+            items=[]
+            for r in rows:
+                item=dict(id=r.id,price=r.price,created=r.created,status='paid')
+                if r.cipher:
+                    try:
+                        person=json.loads(contact.decrypt(r.cipher[:12],r.cipher[12:],(r.id+':identity').encode()))
+                        item.update(name=person['name'],phone=person['phone'])
+                    except Exception:
+                        pass  # Keep other cards available if a legacy identity cannot be read.
+                items.append(item)
+            return {'rows':items}
         oid=data['id']
         if not re.fullmatch('live8-[a-f0-9]{32}',oid): raise ValueError()
         rows=db.execute("""DECLARE $id AS Utf8;
-            SELECT o.payload AS payload,i.cipher AS cipher FROM p8_orders AS o INNER JOIN p8_identities AS i
+            SELECT o.created AS created,o.payload AS payload,i.cipher AS cipher FROM p8_orders AS o INNER JOIN p8_identities AS i
             ON o.id=i.oid WHERE o.id=$id AND o.status='pilot_paid'u;""",id=oid)[0].rows
         if not rows: return {'error':'unavailable'}
         box,contact=key_boxes(token)
@@ -132,7 +145,7 @@ def live(data,context,*,authenticated=None):
             if field not in clips: raise ValueError()
             raw=decode(box,'clip:'+field,db.read_clip(oid,field))
             return dict(type=answers['mime'][field],data=base64.b64encode(raw).decode())
-        return dict(id=oid,status='paid',clips=clips,manual=answers.get('manual',False),
+        return dict(id=oid,created=rows[0].created,status='paid',clips=clips,manual=answers.get('manual',False),
                     d=dict(person,choice=answers['choices'],text={k:v.get('text','') for k,v in answers['fields'].items()}))
 
 TG_SECRET='e6qtvdpoil04bje9jljm'
