@@ -23,7 +23,11 @@ def configure(event,context):
     rub=event['rub']
     if type(rub)!=int or not 0<=rub<=100000: raise ValueError()
     prev=settings(token)
-    if rub==0:
+    if event.get('price_only') is True:
+        if not prev or not prev['open'] or rub<1 or prev['price']!=event.get('expected_kopeks'):
+            raise ValueError('Store changed')
+        cfg=dict(prev,price=rub*100)
+    elif rub==0:
         if not prev: return {'open':False}
         cfg=dict(prev,open=False)
     else:
