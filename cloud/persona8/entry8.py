@@ -459,9 +459,15 @@ def lead8(data,context,source=None):
         or not all(c.isalpha() or c in " -.’'ʼ" for c in name)): raise ValueError()
     token=context.token['access_token']
     now=int(time.time()*1000)
+    channel=data.get('messenger','')
+    contact=data.get('contact','').strip()
+    if channel or contact:
+        if channel not in ('Telegram','WhatsApp','MAX','ВКонтакте') or not 1<=len(contact)<=80 or not contact.isprintable() or not any(c.isalnum() for c in contact):
+            raise ValueError()
+    preference=f'\nНаписать в {channel}: {contact}' if channel else ''
     key='lead8/'+rid
     stamp=dt.datetime.fromtimestamp(now/1000,MSK).strftime('%d.%m.%Y · %H:%M МСК')
-    text=f'🔔 Новая заявка · Тариф {plan}\n{LEAD_PLANS[plan]}\n\nИмя: {name}\nТелефон: +7{phone[1:]}\n{stamp}\n№ {rid[:10]}'
+    text=f'🔔 Новая заявка · Тариф {plan}\n{LEAD_PLANS[plan]}\n\nИмя: {name}\nТелефон: +7{phone[1:]}{preference}\n{stamp}\n№ {rid[:10]}'
     with live8.connection(token) as db:
         if source:
             import hashlib
