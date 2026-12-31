@@ -11,6 +11,8 @@ def handler(event, context):
             (event.get('messages') and event['messages'][0].get('event_metadata',{}).get('event_type')=='yandex.cloud.events.serverless.triggers.TimerMessage')):
         import live8
         result=live8.maintain(context)
+        try: retry_leads8(context)
+        except Exception as exc: print('Lead queue',type(exc).__name__)
         try: result['daily']=daily8(context)
         except Exception as exc: print('Daily report',type(exc).__name__)
         return result
@@ -133,6 +135,8 @@ def bridge(event,context):
             if event.get('isBase64Encoded'): raw=base64.b64decode(raw,validate=True)
             if len(raw)>2900000: return reply(413,{})
             data=json.loads(raw)
+            if data.get('action')=='lead8' and len(raw)<2048:
+                return reply(200,lead8(data,context))
             if data.get('action')=='metrics8':
                 return reply(200,track8(data,context))
             if data.get('action')=='admin/analytics':
@@ -440,3 +444,51 @@ def daily8(context):
             db.execute("DECLARE $lo AS Utf8; DECLARE $hi AS Utf8; DELETE FROM p8_meta WHERE id>=$lo AND id<$hi;",
                 lo=PFX,hi=PFX+(now.date()-dt.timedelta(days=31)).isoformat())
         return 'sent' if sent else 'busy'
+
+LEAD_PLANS={2:'Практика + консультация',3:'С личным сопровождением'}
+
+def lead8(data,context):
+    import live8
+    plan=data['plan']
+    name=' '.join(data['name'].split())
+    phone=re.sub(r'[ ()+\-]','',data['phone'])
+    rid=data['request']
+    if (type(plan)!=int or plan not in LEAD_PLANS or not re.fullmatch('[a-f0-9]{32}',rid)
+        or not re.fullmatch('[78][0-9]{10}',phone) or not 1<=len(name)<=100
+        or not all(c.isalpha() or c in " -.’'ʼ" for c in name)): raise ValueError()
+    token=context.token['access_token']
+    now=int(time.time()*1000)
+    key='lead8/'+rid
+    stamp=dt.datetime.fromtimestamp(now/1000,MSK).strftime('%d.%m.%Y · %H:%M МСК')
+    text=f'🔔 Новая заявка · Тариф {plan}\n{LEAD_PLANS[plan]}\n\nИмя: {name}\nТелефон: +7{phone[1:]}\n{stamp}\n№ {rid[:10]}'
+    with live8.connection(token) as db:
+        iv=os.urandom(12)
+        proof=iv+live8.key_boxes(token)[1].encrypt(iv,text.encode(),key.encode())
+        try:
+            db.execute("DECLARE $i AS Utf8; DECLARE $p AS String; INSERT INTO p8_meta(id,proof) VALUES ($i,$p);",i=key,p=proof)
+        except Exception:
+            if not db.execute("DECLARE $i AS Utf8; SELECT id FROM p8_meta WHERE id=$i;",i=key)[0].rows: raise
+            return {'ok':True}
+        try: deliver_lead8(db,token,key,text,now)
+        except Exception as exc: print('Lead queued',type(exc).__name__)
+    return {'ok':True}
+
+def deliver_lead8(db,token,key,text,now):
+    import live8
+    if live8.telegram_once(db,token,key,text,now) or db.execute(
+        "DECLARE $k AS Utf8; SELECT oid FROM p8_unique_keys WHERE kind='tg8'u AND key_hash=$k AND oid='sent'u;",k=key)[0].rows:
+        db.execute("DECLARE $i AS Utf8; DELETE FROM p8_meta WHERE id=$i;",i=key)
+
+def retry_leads8(context):
+    import live8
+    token=context.token['access_token']
+    with live8.connection(token) as db:
+        rows=db.execute("SELECT id,proof FROM p8_meta WHERE id>='lead8/'u AND id<'lead80'u LIMIT 10;")[0].rows
+        if not rows: return
+        box=live8.key_boxes(token)[1]
+        for row in rows:
+            try:
+                raw=row.proof
+                text=box.decrypt(raw[:12],raw[12:],row.id.encode()).decode()
+                deliver_lead8(db,token,row.id,text,int(time.time()*1000))
+            except Exception as exc: print('Lead retry',type(exc).__name__)
