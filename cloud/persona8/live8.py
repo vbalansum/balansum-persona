@@ -135,6 +135,70 @@ def live(data,context,*,authenticated=None):
         return dict(id=oid,status='paid',clips=clips,manual=answers.get('manual',False),
                     d=dict(person,choice=answers['choices'],text={k:v.get('text','') for k,v in answers['fields'].items()}))
 
+TG_SECRET='e6qtvdpoil04bje9jljm'
+TG_ADMIN='https://balansum.ru/persona-start?v=8.5#admin'
+
+def telegram_send(token,text):
+    payload=payment8.request('https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/'+TG_SECRET+'/payload',
+                             {'Authorization':'Bearer '+token})
+    keys={x['key']:x.get('textValue','') for x in payload['entries']}
+    bot,chat=keys['BOT_TOKEN'],keys['CHAT_ID']
+    if not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]{25,}',bot) or not re.fullmatch('[1-9][0-9]*',chat):
+        raise ValueError()
+    body=json.dumps(dict(chat_id=chat,text=text,protect_content=True,
+        reply_markup={'inline_keyboard':[[{'text':'Открыть кабинет','url':TG_ADMIN}]]})).encode()
+    out=payment8.request('https://api.telegram.org/bot'+bot+'/sendMessage',{'Content-Type':'application/json'},body)
+    if out.get('ok') is not True or str(out['result']['chat']['id'])!=chat or not out['result']['message_id']:
+        raise ValueError()
+
+def telegram_once(db,token,key,text,now):
+    # Unique claim across concurrent invocations. Recover abandoned claims after 10 minutes.
+    params=dict(k=key)
+    db.execute("""DECLARE $k AS Utf8; DECLARE $cut AS Utf8;
+        DELETE FROM p8_unique_keys WHERE kind='tg8'u AND key_hash=$k AND oid<$cut;""",
+        k=key,cut=str(now-600000))
+    lease=str(now)+'-'+os.urandom(8).hex()
+    try:
+        db.execute("""DECLARE $k AS Utf8; DECLARE $v AS Utf8;
+            INSERT INTO p8_unique_keys(kind,key_hash,oid) VALUES ('tg8'u,$k,$v);""",k=key,v=lease)
+    except Exception:
+        if db.execute("""DECLARE $k AS Utf8; SELECT oid FROM p8_unique_keys
+            WHERE kind='tg8'u AND key_hash=$k;""",**params)[0].rows: return False
+        raise
+    telegram_send(token,text)
+    db.execute("""DECLARE $k AS Utf8; DECLARE $v AS Utf8;
+        UPDATE p8_unique_keys SET oid='sent'u WHERE kind='tg8'u AND key_hash=$k AND oid=$v;""",k=key,v=lease)
+    return True
+
+def notify_paid(db,token,now):
+    import datetime
+    def mark():
+        return db.execute("SELECT proof FROM p8_meta WHERE id='telegram_since_v1'u;")[0].rows
+    start=mark()
+    if not start:
+        db.execute("DECLARE $p AS String; INSERT INTO p8_meta(id,proof) VALUES ('telegram_since_v1'u,$p);",p=str(now).encode())
+        start=mark()
+    since=int(start[0].proof)
+    rows=db.execute("""DECLARE $since AS Int64;
+        SELECT o.id AS id,o.price AS price,o.paid_at AS paid_at FROM p8_orders AS o
+        LEFT JOIN (SELECT key_hash,kind,oid FROM p8_unique_keys WHERE kind='tg8'u) AS n ON n.key_hash=o.id
+        WHERE o.status='pilot_paid'u AND StartsWith(o.id,'live8-'u) AND o.paid_at>=$since
+        AND o.provider IS NOT NULL AND (n.kind IS NULL OR n.kind='tg8'u AND n.oid!='sent'u)
+        ORDER BY o.paid_at LIMIT 4;""",since=since)[0].rows
+    test=db.execute("SELECT oid FROM p8_unique_keys WHERE kind='tg8'u AND key_hash='test-v1'u;")[0].rows
+    if not test or test[0].oid!='sent':
+        telegram_once(db,token,'test-v1','✅ Тест · БалансУм\nУведомления о новых оплаченных заказах подключены. Это проверка связи.',now)
+    sent=0
+    for row in rows:
+        if not re.fullmatch('live8-[0-9a-f]{32}',row.id): continue
+        clips=db.execute("DECLARE $id AS Utf8; SELECT field_id FROM p8_clips WHERE oid=$id;",id=row.id)[0].rows
+        stamp=datetime.datetime.fromtimestamp(row.paid_at/1000,datetime.timezone(datetime.timedelta(hours=3)))
+        rub=format(row.price//100,',').replace(',',' ')
+        text=(f'🟢 Новый оплаченный заказ · БалансУм\nПерсональная аудиопрактика\n\n'
+              f'Сумма — {rub} ₽\n{stamp:%d.%m.%Y %H:%M} МСК\nГолосовых ответов — {len(clips)}\nЗаказ {row.id}')
+        sent+=int(telegram_once(db,token,row.id,text,now))
+    return dict(sent=sent,test_confirmed=bool(db.execute("SELECT oid FROM p8_unique_keys WHERE kind='tg8'u AND key_hash='test-v1'u AND oid='sent'u;")[0].rows))
+
 def maintain(context):
     token=context.token['access_token']
     cfg=settings(token)
@@ -158,4 +222,9 @@ def maintain(context):
             if not c.object_key.startswith('persona8/'+hashlib.sha256(c.oid.encode()).hexdigest()[:32]+'/'): raise ValueError()
             db.obj('DELETE',c.object_key)
             db.execute("DECLARE $id AS Utf8; DECLARE $f AS Utf8; DELETE FROM p8_clips WHERE oid=$id AND field_id=$f;",id=c.oid,f=c.field_id)
-    return dict(checked=count,removed=len(expired))
+        try:
+            tg=notify_paid(db,token,now)
+        except Exception as exc:
+            tg=dict(error=type(exc).__name__,http=getattr(exc,'code',None))
+            print('Telegram delivery failed',tg['error'])
+    return dict(checked=count,removed=len(expired),telegram=tg)
