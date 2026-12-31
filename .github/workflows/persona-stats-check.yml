@@ -65,6 +65,39 @@ jobs:
           assert sent[0][0]=='daily8-'+now.date().isoformat()
           assert sent[0][1].startswith('Привет Виктор, подготовил отчет для тебя за сегодня:')
           assert m.daily8(ctx)=='sent' and len(sent)==1
+      - name: Test tariff leads with simulated Telegram and storage
+        shell: python
+        run: |
+          import sys,contextlib
+          from types import SimpleNamespace as N
+          sys.path.insert(0,'cloud/persona8')
+          sys.modules['preview8']=N()
+          import entry8 as m
+          queue, sent = {}, {}
+          def execute(q,**p):
+              rows=[]
+              if 'INSERT' in q: queue[p['i']]=p['p']
+              elif 'DELETE' in q: del queue[p['i']]
+              elif 'unique_keys' in q: rows=[1] if p['k'] in sent else []
+              else: rows=[N(id=k,proof=v) for k,v in queue.items()]
+              return [N(rows=rows)]
+          def once(db,t,k,msg,now):
+              if k in sent: return False
+              sent[k]=msg
+              return True
+          box=N(encrypt=lambda iv,v,k:v,decrypt=lambda iv,v,k:v)
+          live=N(connection=lambda t:contextlib.nullcontext(N(execute=execute)),key_boxes=lambda t:[None,box],telegram_once=once)
+          sys.modules['live8']=live
+          ctx=N(token={'access_token':''})
+          for plan in [2,3]:
+              data=dict(name='Анна',phone='+7 (000) 000-00-00',plan=plan,request=str(plan)*32)
+              live.telegram_once=lambda *a:1/0
+              assert m.lead8(data,ctx)['ok'] and queue
+              live.telegram_once=once
+              m.retry_leads8(ctx)
+              m.lead8(data,ctx)
+              assert not queue and any(f'Тариф {plan}' in t and 'Анна' in t and '+70000000000' in t for t in sent.values())
+          assert len(sent)==2
       - name: Check report and privacy
         shell: python
         run: |
