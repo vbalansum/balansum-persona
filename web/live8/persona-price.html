@@ -493,6 +493,34 @@
       var form = root.querySelector('#vb-pr8-form');
       var firstInput = root.querySelector('#vb-pr8-name');
       var submitButton = form.querySelector('[type="submit"]');
+      var pendingLead8 = null;
+      function captureLead8(){
+        var plan = {'Практика + консультация':2,'С личным сопровождением':3}[tariffInput.value];
+        var name = firstInput.value.trim();
+        var phone = form.querySelector('#vb-pr8-phone').value.replace(/\D/g,'');
+        if(phone.length===10) phone='7'+phone;
+        if(!plan || !name || !/^[78]\d{10}$/.test(phone)){ pendingLead8=null; return; }
+        if(pendingLead8 && pendingLead8.phone===phone && pendingLead8.name===name && pendingLead8.plan===plan) return;
+        var request=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(n){return n.toString(16).padStart(2,'0')}).join('');
+        pendingLead8={action:'lead8',request:request,plan:plan,name:name,phone:phone};
+      }
+      function notifyLead8(){
+        if(!pendingLead8) return;
+        var body=JSON.stringify(pendingLead8);
+        pendingLead8=null;
+        function send(n){
+          fetch('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',{
+            method:'POST',headers:{'Content-Type':'text/plain'},credentials:'omit',
+            referrerPolicy:'no-referrer',keepalive:true,body:body
+          }).then(function(r){if(!r.ok)throw Error();return r.json()}).then(function(r){if(!r.ok)throw Error()})
+          .catch(function(){if(n<2)setTimeout(function(){send(n+1)},1500*(n+1))});
+        }
+        send(0);
+      }
+      form.addEventListener('submit',captureLead8,true);
+      form.addEventListener('click',function(e){if(submitButton.contains(e.target))captureLead8()},true);
+      form.addEventListener('tildaform:aftersuccess',notifyLead8);
+      if(window.jQuery)window.jQuery(form).on('tildaform:aftersuccess',notifyLead8);
       var lastFocused = null;
 
       function getFocusable() {
