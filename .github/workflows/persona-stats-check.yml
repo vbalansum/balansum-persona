@@ -42,6 +42,29 @@ jobs:
           r=m.report8(db,'today')
           assert r['visits']==2 and r['visitors']==1 and r['repeat']==1 and r['orders']==1 and r['rub']==8900 and r['events']['pay']==1
           assert r['stops']==[('2 · вопрос 3',1)] and r['sources']==[('telegram',2)]
+          sent=[]
+          class Clock(m.dt.datetime):
+              hour8=22
+              @classmethod
+              def now(cls,tz): return now.replace(hour=cls.hour8,minute=0,second=0)
+          m.dt.datetime=Clock
+          class DailyDB:
+              def execute(self,q,**p):
+                  rows=[]
+                  if 'pv_since_v1' in q: rows=[N(proof=now.date().isoformat().encode())]
+                  elif 'p8_unique_keys' in q and sent: rows=[N(oid='sent')]
+                  return [N(rows=rows)]
+          sys.modules['live8']=N(connection=lambda t:contextlib.nullcontext(DailyDB()),telegram_once=lambda db,t,k,msg,ts:sent.append((k,msg)) or True)
+          def today(db,period):
+              assert period=='today'
+              return r
+          m.report8=today
+          assert m.daily8(ctx)=='early' and not sent
+          Clock.hour8=23
+          assert m.daily8(ctx)=='sent'
+          assert sent[0][0]=='daily8-'+now.date().isoformat()
+          assert sent[0][1].startswith('Привет Виктор, подготовил отчет для тебя за сегодня:')
+          assert m.daily8(ctx)=='sent' and len(sent)==1
       - name: Check report and privacy
         shell: python
         run: |
