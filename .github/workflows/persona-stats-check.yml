@@ -1,0 +1,80 @@
+name: Persona analytics verification
+on:
+  push:
+    branches: [persona8-yandex]
+    paths: ['.github/workflows/persona-stats-check.yml']
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test analytics without sending Telegram messages
+        shell: python
+        run: |
+          import sys,types,contextlib,json
+          from types import SimpleNamespace as N
+          sys.path.insert(0,'cloud/persona8')
+          sys.modules['preview8']=N()
+          import entry8 as m
+          now=m.dt.datetime.now(m.MSK)
+          data={}
+          class DB:
+              def execute(self,q,**p):
+                  if 'UPSERT' in q: data[p['i']]=p['p']; rows=[]
+                  elif 'SELECT id,proof' in q: rows=[N(id=k,proof=v) for k,v in sorted(data.items()) if p['lo']<k<p['hi']]
+                  elif 'SELECT paid_at' in q: rows=[N(paid_at=int(now.timestamp()*1000),price=890000)]
+                  else: raise ValueError()
+                  return [N(rows=rows)]
+          db=DB()
+          sys.modules['live8']=N(connection=lambda t:contextlib.nullcontext(db))
+          ctx=N(token={'access_token':''})
+          def emit(s,event,pos=0):
+              m.track8(dict(action='metrics8',visitor='a'*32,visit=s*32,event=event,source='telegram',campaign='winter',repeat=s=='c',pos=pos),ctx)
+          for e in ('landing','landing','plan1','step1','finish','pay'): emit('b',e)
+          emit('c','step2')
+          emit('c','q2',3)
+          r=m.report8(db,'today')
+          assert r['visits']==2 and r['visitors']==1 and r['repeat']==1 and r['orders']==1 and r['rub']==8900 and r['events']['pay']==1
+          assert r['stops']==[('2 · вопрос 3',1)] and r['sources']==[('telegram',2)]
+      - name: Check report and privacy
+        shell: python
+        run: |
+          import os, json, base64, urllib.request as http, urllib.parse as url
+          def query(endpoint, token=None, data=None):
+              req = http.Request(endpoint, data=url.urlencode(data).encode() if data else None)
+              if token:
+                  req.add_header('Authorization', 'Bearer '+token)
+              with http.urlopen(req,timeout=20) as res:
+                  return json.load(res)
+          env = os.environ
+          oidc = query(env['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=https%3A%2F%2Fgithub.com%2Fvbalansum',env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'])['value']
+          sub = json.loads(base64.urlsafe_b64decode(oidc.split('.')[1]+'==='))['sub']
+          print('GitHub subject:',sub,flush=True)
+          if sub != 'repo:vbalansum@361904536/balansum-persona@1516487775:ref:refs/heads/persona8-yandex':
+              raise SystemExit('Unexpected OIDC subject')
+          iam = query('https://auth.yandex.cloud/oauth/token', data=dict(
+              grant_type='urn:ietf:params:oauth:grant-type:token-exchange',
+              audience='ajero87h3qk5uq8cuqgf',
+              requested_token_type='urn:ietf:params:oauth:token-type:access_token',
+              subject_token_type='urn:ietf:params:oauth:token-type:id_token',
+              subject_token=oidc))['access_token']
+          print('::add-mask::'+iam,flush=True)
+          f = query('https://serverless-functions.api.cloud.yandex.net/functions/v1/functions/d4eof4jtrcjth4veiumr',iam)
+          if f['name']!='balansum-persona8-test' or f['folderId']!='b1g8nemb42p4sgklokod':
+              raise SystemExit('Wrong function')
+          print('Verified:',f['name'])
+          body=json.dumps({'action':'analytics_check'}).encode()
+          req=http.Request('https://functions.yandexcloud.net/d4eof4jtrcjth4veiumr?integration=raw',data=body,headers={'Authorization':'Bearer '+iam,'Content-Type':'application/json'})
+          with http.urlopen(req,timeout=40) as res: result=json.load(res)
+          assert result.get('ok') is True
+          def check(obj):
+              req=http.Request('https://d5d7ltfmlpuhn3uafcui.pzzsjmlr.apigw.yandexcloud.net/check',data=json.dumps(obj).encode(),headers={'Origin':'https://balansum.ru','Content-Type':'text/plain'})
+              with http.urlopen(req,timeout=25) as res: return json.load(res)
+          assert check(dict(action='admin/analytics',period='today')).get('error')=='denied'
+          print('P8 report and access OK')
