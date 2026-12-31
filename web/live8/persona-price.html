@@ -236,6 +236,10 @@
     .vb-pr8__form textarea,
     .vb-pr8__form select { font: inherit; }
 
+    #vb-pr8 .pr8-choice{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.4;cursor:pointer;margin:4px 0 18px;color:#3b164b}
+    #vb-pr8 #pr8-prefer{width:20px;height:20px;flex:none;margin:0;accent-color:#3b164b;appearance:auto}
+    #vb-pr8 #pr8-extra[hidden]{display:none!important}
+    #vb-pr8 #pr8-extra{padding:16px 14px 2px;background:#f7f3fa;border-radius:12px;margin-bottom:16px}
     .vb-pr8__group { margin-bottom: 14px; }
 
     .vb-pr8__label {
@@ -468,6 +472,20 @@
         </div>
 
 
+        <label class="pr8-choice"><input type="checkbox" id="pr8-prefer" aria-controls="pr8-extra">Мне удобнее общаться в мессенджере</label>
+        <div id="pr8-extra" hidden>
+          <div class="vb-pr8__group">
+            <label for="pr8-channel" class="vb-pr8__label">Мессенджер</label>
+            <select id="pr8-channel" name="Messenger" class="vb-pr8__input" disabled>
+              <option value="">Выберите мессенджер</option>
+              <option>Telegram</option><option>WhatsApp</option><option>MAX</option><option>ВКонтакте</option>
+            </select>
+          </div>
+          <div class="vb-pr8__group">
+            <label for="pr8-contact" class="vb-pr8__label">Ник или телефон в мессенджере</label>
+            <input id="pr8-contact" name="MessengerContact" class="vb-pr8__input" type="text" maxlength="80" placeholder="@username или +7 999 123-45-67" autocapitalize="off" spellcheck="false" disabled>
+          </div>
+        </div>
         <button type="submit" class="vb-pr8__submit t-submit t-btnflex t-btnflex_md">
           <span class="t-btnflex__text">Отправить заявку</span>
         </button>
@@ -493,6 +511,27 @@
       var form = root.querySelector('#vb-pr8-form');
       var firstInput = root.querySelector('#vb-pr8-name');
       var submitButton = form.querySelector('[type="submit"]');
+      var prefer=form.querySelector('#pr8-prefer'), extra=form.querySelector('#pr8-extra');
+      var channel=form.querySelector('#pr8-channel'), contact=form.querySelector('#pr8-contact');
+      function toggleContact(){
+        extra.hidden=!prefer.checked;
+        channel.disabled=contact.disabled=!prefer.checked;
+        channel.required=contact.required=prefer.checked;
+        if(!prefer.checked){channel.value='';contact.value='';contact.setCustomValidity('')}
+      }
+      prefer.addEventListener('change',toggleContact);
+      form.addEventListener('reset',function(){setTimeout(toggleContact,0)});
+      contact.addEventListener('input',function(){contact.setCustomValidity('')});
+      toggleContact();
+      function checkContact(e){
+        if(!prefer.checked)return;
+        contact.setCustomValidity(/[\p{L}\p{N}]/u.test(contact.value)?'':'Введите ник или телефон');
+        if(!channel.reportValidity()||!contact.reportValidity()){
+          e.preventDefault();e.stopImmediatePropagation();pendingLead8=null;
+        }
+      }
+      form.addEventListener('click',function(e){if(submitButton.contains(e.target))checkContact(e)},true);
+      form.addEventListener('submit',checkContact,true);
       var pendingLead8 = null;
       function captureLead8(){
         var plan = {'Практика + консультация':2,'С личным сопровождением':3}[tariffInput.value];
@@ -500,9 +539,10 @@
         var phone = form.querySelector('#vb-pr8-phone').value.replace(/\D/g,'');
         if(phone.length===10) phone='7'+phone;
         if(!plan || !name || !/^[78]\d{10}$/.test(phone)){ pendingLead8=null; return; }
-        if(pendingLead8 && pendingLead8.phone===phone && pendingLead8.name===name && pendingLead8.plan===plan) return;
+        var messenger=prefer.checked?channel.value:'', handle=prefer.checked?contact.value.trim():'';
+        if(pendingLead8 && pendingLead8.messenger===messenger && pendingLead8.contact===handle && pendingLead8.phone===phone && pendingLead8.name===name && pendingLead8.plan===plan) return;
         var request=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(n){return n.toString(16).padStart(2,'0')}).join('');
-        pendingLead8={action:'lead8',request:request,plan:plan,name:name,phone:phone};
+        pendingLead8={action:'lead8',request:request,plan:plan,name:name,phone:phone,messenger:messenger,contact:handle};
       }
       function notifyLead8(){
         if(!pendingLead8) return;
