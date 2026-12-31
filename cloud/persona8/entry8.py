@@ -418,20 +418,20 @@ def report8(db,period):
 def daily8(context):
     import live8
     now=dt.datetime.now(MSK)
-    if now.hour<9: return 'early'
+    if now.hour<23: return 'early'
     token=context.token['access_token']
     with live8.connection(token) as db:
-        day=(now.date()-dt.timedelta(days=1)).isoformat()
+        day=now.date().isoformat()
         key='daily8-'+day
         prev=db.execute("DECLARE $k AS Utf8; SELECT oid FROM p8_unique_keys WHERE kind='tg8'u AND key_hash=$k;",k=key)[0].rows
         if prev and prev[0].oid=='sent': return 'sent'
         start=db.execute("SELECT proof FROM p8_meta WHERE id='pv_since_v1'u;")[0].rows
         if not start or start[0].proof.decode()>day: return 'waiting'
-        r=report8(db,'yesterday')
+        r=report8(db,'today')
         e=Counter(r['events'])
         def top(k): return ', '.join(f'{a} — {b}' for a,b in r[k][:5]) or '—'
         rate=f"{100*r['orders']/r['visitors']:.1f}" if r['visitors'] else '—'
-        text=(f"📊 БалансУм · {day} МСК\nПосетители — {r['visitors']} · повторные — {r['repeat']}\nВизиты — {r['visits']}\n"
+        text=(f"Привет Виктор, подготовил отчет для тебя за сегодня:\n\n📊 БалансУм · {day} МСК\nПосетители — {r['visitors']} · повторные — {r['repeat']}\nВизиты — {r['visits']}\n"
               f"Тарифы 1 / 2 / 3 — {e['plan1']} / {e['plan2']} / {e['plan3']}\nБриф начали — {e['step1']} · отправили — {e['finish']}\n"
               f"Перешли к оплате — {e['pay']}\nОплачено заказов — {r['orders']}\nВыручка — {r['rub']:,} ₽\nЗаказов на 100 посетителей — {rate}\n"
               f"Источники визитов — {top('sources')}\nКампании — {top('campaigns')}\nНезавершённые визиты по шагам — {top('stops')}")
