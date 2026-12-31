@@ -145,7 +145,7 @@ def telegram_send(token,text):
     bot,chat=keys['BOT_TOKEN'],keys['CHAT_ID']
     if not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]{25,}',bot) or not re.fullmatch('[1-9][0-9]*',chat):
         raise ValueError()
-    body=json.dumps(dict(chat_id=chat,text=text,protect_content=True,
+    body=json.dumps(dict(chat_id=chat,text=text,protect_content=True,link_preview_options=dict(is_disabled=True),
         reply_markup={'inline_keyboard':[[{'text':'Открыть кабинет','url':TG_ADMIN}]]})).encode()
     out=payment8.request('https://api.telegram.org/bot'+bot+'/sendMessage',{'Content-Type':'application/json'},body)
     if out.get('ok') is not True or str(out['result']['chat']['id'])!=chat or not out['result']['message_id']:
@@ -180,7 +180,7 @@ def notify_paid(db,token,now):
         start=mark()
     since=int(start[0].proof)
     rows=db.execute("""DECLARE $since AS Int64;
-        SELECT o.id AS id,o.price AS price,o.paid_at AS paid_at FROM p8_orders AS o
+        SELECT o.id AS id,o.price AS price,o.created AS created,o.paid_at AS paid_at FROM p8_orders AS o
         LEFT JOIN (SELECT key_hash,kind,oid FROM p8_unique_keys WHERE kind='tg8'u) AS n ON n.key_hash=o.id
         WHERE o.status='pilot_paid'u AND StartsWith(o.id,'live8-'u) AND o.paid_at>=$since
         AND o.provider IS NOT NULL AND (n.kind IS NULL OR n.kind='tg8'u AND n.oid!='sent'u)
@@ -192,10 +192,21 @@ def notify_paid(db,token,now):
     for row in rows:
         if not re.fullmatch('live8-[0-9a-f]{32}',row.id): continue
         clips=db.execute("DECLARE $id AS Utf8; SELECT field_id FROM p8_clips WHERE oid=$id;",id=row.id)[0].rows
-        stamp=datetime.datetime.fromtimestamp(row.paid_at/1000,datetime.timezone(datetime.timedelta(hours=3)))
+        name=phone='См. кабинет'
+        try:
+            records=db.execute('DECLARE $id AS Utf8; SELECT cipher FROM p8_identities WHERE oid=$id;',id=row.id)[0].rows
+            if records:
+                v=records[0].cipher
+                person=json.loads(key_boxes(token)[1].decrypt(v[:12],v[12:],(row.id+':identity').encode()))
+                name=' '.join(person['name'].split())[:100] or name
+                phone=re.sub(r'[^0-9+() -]','',person['phone'])[:40].strip() or phone
+        except Exception:
+            print('Telegram: identity unavailable')
+        stamp=datetime.datetime.fromtimestamp(row.created/1000,datetime.timezone(datetime.timedelta(hours=3)))
         rub=format(row.price//100,',').replace(',',' ')
         text=(f'🟢 Новый оплаченный заказ · БалансУм\nПерсональная аудиопрактика\n\n'
-              f'Сумма — {rub} ₽\n{stamp:%d.%m.%Y %H:%M} МСК\nГолосовых ответов — {len(clips)}\nЗаказ {row.id}')
+              f'Имя — {name}\nСумма оплаты — {rub} ₽\nДата заказа — {stamp:%d.%m.%Y %H:%M} МСК\n'
+              f'Номер заказа — {row.id}\nТелефон — {phone}\nГолосовых ответов — {len(clips)}')
         sent+=int(telegram_once(db,token,row.id,text,now))
     return dict(sent=sent,test_confirmed=bool(db.execute("SELECT oid FROM p8_unique_keys WHERE kind='tg8'u AND key_hash='test-v1'u AND oid='sent'u;")[0].rows))
 
