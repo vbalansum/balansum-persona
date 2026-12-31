@@ -19,6 +19,6 @@ jobs:
           assert s['status']=='available'
           q=call(action='quote',invite=s['invite'])
           assert q['status']=='available' and q['live'] is True and q['sandbox'] is False
-          assert s['price']==q['price']==10000
-          print('LIVE 100 RUB VERIFIED')
+          assert s['price']==q['price']==890000
+          print('LIVE 8900 RUB VERIFIED')
           PY
